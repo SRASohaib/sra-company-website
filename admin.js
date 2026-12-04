@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cfg = window.SRA_CONFIG || {};
 const configured = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
+
 const db = configured
   ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
   : null;
@@ -11,6 +12,7 @@ const $ = id => document.getElementById(id);
 
 let records = [];
 let requests = [];
+let technicians = [];
 let currentView = "open";
 
 function note(msg, kind = "") {
@@ -40,13 +42,19 @@ function showDashboard(show) {
 }
 
 function showSection(section) {
-  const complaints = section === "complaints";
+  const sections = {
+    complaints: "complaints-section",
+    requests: "requests-section",
+    technicians: "technicians-section"
+  };
 
-  $("complaints-section").hidden = !complaints;
-  $("requests-section").hidden = complaints;
+  Object.entries(sections).forEach(([key, id]) => {
+    $(id).hidden = key !== section;
+  });
 
-  $("complaints-tab").classList.toggle("active", complaints);
-  $("requests-tab").classList.toggle("active", !complaints);
+  $("complaints-tab").classList.toggle("active", section === "complaints");
+  $("requests-tab").classList.toggle("active", section === "requests");
+  $("technicians-tab").classList.toggle("active", section === "technicians");
 }
 
 // Complaint tabs
@@ -132,7 +140,52 @@ function renderRequests() {
   `).join("");
 }
 
-// Load both database tables
+// Display technicians
+function renderTechnicians() {
+  if (!technicians.length) {
+    $("technician-rows").innerHTML = `
+      <tr>
+        <td colspan="5" class="empty-cell">
+          No technicians registered yet.
+        </td>
+      </tr>`;
+    return;
+  }
+
+  $("technician-rows").innerHTML = technicians.map(t => `
+    <tr>
+      <td>${safe(t.employee_id)}</td>
+      <td>${safe(t.full_name)}</td>
+      <td><a href="tel:${safe(t.phone)}">${safe(t.phone)}</a></td>
+      <td>${t.is_active
+        ? '<span>Active</span>'
+        : '<span>Inactive</span>'}</td>
+      <td>${safe(formatDate(t.created_at))}</td>
+    </tr>
+  `).join("");
+}
+
+// Load technicians
+async function loadTechnicians() {
+  if (!db) return;
+
+  const { data, error } = await db
+    .from("technician_profiles")
+    .select("employee_id, full_name, phone, is_active, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    $("technician-status").textContent =
+      "Could not load technicians: " + error.message;
+    $("technician-status").className = "form-note error";
+    return;
+  }
+
+  technicians = data || [];
+  renderTechnicians();
+}
+
+// Load customer records
 async function load() {
   if (!db) {
     note("Supabase is not configured.", "error");
@@ -166,7 +219,7 @@ async function load() {
   }
 
   if (!complaintResult.error && !requestResult.error) {
-    note("Complaints and connection requests updated successfully.");
+    note("Customer records updated successfully.");
   }
 }
 
@@ -193,6 +246,7 @@ $("admin-login-form").addEventListener("submit", async e => {
     if (error) throw error;
 
     const { data: userData, error: userError } = await db.auth.getUser();
+
     if (userError) throw userError;
 
     if (!userData.user) {
@@ -216,7 +270,10 @@ $("admin-login-form").addEventListener("submit", async e => {
     showSection("complaints");
     switchView("open");
 
-    await load();
+    await Promise.all([
+      load(),
+      loadTechnicians()
+    ]);
 
   } catch (err) {
     $("login-status").textContent = err.message;
@@ -233,6 +290,86 @@ $("complaints-tab").addEventListener("click", () => {
 
 $("requests-tab").addEventListener("click", () => {
   showSection("requests");
+});
+
+$("technicians-tab").addEventListener("click", () => {
+  showSection("technicians");
+  loadTechnicians();
+});
+
+// Create technician account
+$("technician-create-form").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if (!db) {
+    $("technician-status").textContent = "Supabase is not configured.";
+    $("technician-status").className = "form-note error";
+    return;
+  }
+
+  const form = e.currentTarget;
+  const data = new FormData(form);
+  const button = form.querySelector('button[type="submit"]');
+
+  const technicianData = {
+    employee_id: String(data.get("employee_id") || "").trim(),
+    full_name: String(data.get("full_name") || "").trim(),
+    phone: String(data.get("phone") || "").trim(),
+    email: String(data.get("email") || "").trim(),
+    password: String(data.get("password") || "")
+  };
+
+  if (technicianData.password.length < 12) {
+    $("technician-status").textContent =
+      "Password must contain at least 12 characters.";
+    $("technician-status").className = "form-note error";
+    return;
+  }
+
+  button.disabled = true;
+  $("technician-status").textContent = "Creating technician account…";
+  $("technician-status").className = "form-note";
+
+  try {
+    const { data: result, error } = await db.functions.invoke(
+      "admin-create-technician",
+      { body: technicianData }
+    );
+
+    if (error) {
+      let message = error.message || "Technician account creation failed.";
+
+      try {
+        const response = error.context;
+        if (response && typeof response.json === "function") {
+          const details = await response.json();
+          if (details.error) message = details.error;
+        }
+      } catch (_) {}
+
+      throw new Error(message);
+    }
+
+    if (!result?.success) {
+      throw new Error(result?.error || "Technician account creation failed.");
+    }
+
+    $("technician-status").textContent =
+      "Technician account created successfully. Employee ID: " +
+      result.employee_id;
+
+    $("technician-status").className = "form-note success";
+
+    form.reset();
+
+    await loadTechnicians();
+
+  } catch (err) {
+    $("technician-status").textContent = err.message;
+    $("technician-status").className = "form-note error";
+  } finally {
+    button.disabled = false;
+  }
 });
 
 // Complaint filters
@@ -268,7 +405,12 @@ $("complaint-rows").addEventListener("click", async e => {
 });
 
 // Refresh
-$("refresh-btn").addEventListener("click", load);
+$("refresh-btn").addEventListener("click", async () => {
+  await Promise.all([
+    load(),
+    loadTechnicians()
+  ]);
+});
 
 // CSV export helper
 function exportCSV(rows, columns, filename) {
@@ -336,6 +478,10 @@ $("logout-btn").addEventListener("click", async () => {
 
   records = [];
   requests = [];
+  technicians = [];
+
+  $("technician-rows").innerHTML = "";
+  $("technician-status").textContent = "";
 
   showDashboard(false);
 
