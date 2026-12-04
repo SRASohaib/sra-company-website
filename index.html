@@ -17,6 +17,7 @@
 .floating-card small{margin-top:4px;color:#667085}
 .round-stamp{position:absolute;right:18px;top:18px;background:#fff;color:#152d4a;border-radius:50%;width:85px;height:85px;display:grid;place-content:center;text-align:center;font-weight:800;box-shadow:0 5px 20px #0002}
 .round-stamp small{font-size:9px;letter-spacing:1px}
+
 .category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:35px}
 .category-card{background:white;border:1px solid #e6eaf0;border-radius:18px;overflow:hidden;transition:transform .25s,box-shadow .25s}
 .category-card:hover{transform:translateY(-5px);box-shadow:0 15px 35px #152d4a16}
@@ -25,13 +26,16 @@
 .category-info h3{margin:0 0 8px}
 .category-info p{color:#667085;font-size:14px;line-height:1.6}
 .category-info a{display:inline-block;margin-top:8px;font-weight:700;text-decoration:none}
+
 .service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
-.service-card{padding:24px;background:white;border:1px solid #e6eaf0;border-radius:16px}
+.service-card{padding:24px;background:white;border:1px solid #e6eaf0;border-radius:16px;cursor:pointer;transition:.25s;position:relative}
+.service-card:hover,.service-card:focus{transform:translateY(-5px);box-shadow:0 15px 35px #152d4a16;border-color:#155eef;outline:none}
+.service-card:focus-visible{outline:3px solid #8eb8ff;outline-offset:3px}
 .service-card .service-icon{font-size:27px;margin-bottom:12px}
 .service-card h3{margin:0 0 8px}
 .service-card p{color:#667085;font-size:14px;line-height:1.6}
+.service-card .view-details{display:inline-block;margin-top:12px;color:#155eef;font-size:13px;font-weight:800}
 
-/* AMC SALES SECTION */
 .amc-section{background:linear-gradient(135deg,#101d33,#173d70);color:#fff;border-radius:25px;padding:55px 35px;overflow:hidden}
 .amc-heading{max-width:760px;margin:0 auto 35px;text-align:center}
 .amc-heading .eyebrow{color:#a9caff}
@@ -55,8 +59,29 @@
 .amc-bottom h3{font-size:24px;margin-bottom:10px}
 .amc-bottom p{color:#d0dced;margin-bottom:20px;line-height:1.7}
 .amc-bottom .btn{display:inline-block;text-decoration:none}
-.amc-mini-label{display:inline-block;background:#eaf2ff;color:#155eef;border-radius:20px;padding:6px 12px;font-size:11px;font-weight:800;margin-bottom:12px}
-.premium-note{text-align:center;color:#667085;font-size:13px;margin-top:20px}
+
+/* SERVICE DETAIL POPUP */
+.service-modal{display:none;position:fixed;inset:0;z-index:99999;background:rgba(7,17,32,.75);padding:18px;overflow-y:auto;align-items:center;justify-content:center}
+.service-modal.active{display:flex}
+.service-modal-box{background:#fff;color:#172b45;width:100%;max-width:760px;max-height:92vh;overflow-y:auto;border-radius:20px;position:relative;padding:30px;box-shadow:0 25px 80px #0005}
+.modal-close{position:sticky;top:0;float:right;border:0;background:#edf2f7;color:#172b45;width:38px;height:38px;border-radius:50%;font-size:24px;cursor:pointer;z-index:2}
+.modal-eyebrow{color:#155eef;font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+.modal-title{font-size:29px;margin:12px 45px 10px 0;color:#14243a}
+.modal-description{color:#667085;line-height:1.8;font-size:14px}
+.modal-section{margin-top:23px}
+.modal-section h3{font-size:17px;margin:0 0 10px;color:#14243a}
+.modal-section p,.modal-section li{font-size:14px;line-height:1.8;color:#475467}
+.modal-section ul{padding-left:20px;margin:8px 0}
+.modal-price-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.modal-price-table th,.modal-price-table td{padding:11px 9px;border-bottom:1px solid #e7ebf0;text-align:left}
+.modal-price-table th{background:#f2f6fc;color:#14243a}
+.modal-price-table td:last-child{font-weight:800;white-space:nowrap}
+.modal-price-note{font-size:12px!important;color:#667085!important;background:#f4f7fb;padding:12px;border-radius:10px}
+.modal-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:25px}
+.modal-actions a{display:inline-block;text-decoration:none;text-align:center}
+.modal-source{font-size:12px;color:#667085;margin-top:16px;line-height:1.6}
+.modal-source a{color:#155eef}
+.amc-price-label{font-size:19px;font-weight:800;color:#155eef;margin:8px 0}
 @media(max-width:800px){
 .hero{grid-template-columns:1fr;gap:25px}
 .hero-visual{min-height:300px}
@@ -69,6 +94,12 @@
 .category-card img{height:220px}
 .amc-section{padding:38px 17px}
 .amc-plan>p{min-height:0}
+.service-modal{padding:9px}
+.service-modal-box{padding:22px 17px;max-height:95vh}
+.modal-title{font-size:24px}
+.modal-price-table{font-size:12px}
+.modal-price-table th,.modal-price-table td{padding:9px 6px}
+.modal-actions a{width:100%}
 }
 </style>
 </head>
@@ -117,7 +148,6 @@
 </div>
 
 <div class="category-grid">
-
 <article class="category-card">
 <img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85" alt="Air conditioning maintenance service" loading="lazy">
 <div class="category-info">
@@ -171,51 +201,69 @@
 <a href="booking.html?product=Other%20Electronics">Request Service →</a>
 </div>
 </article>
-
 </div>
 </section>
 
-<!-- SERVICES -->
+<!-- CLICKABLE SERVICES -->
 <section class="section" id="services">
 <div class="section-heading">
 <span class="eyebrow">WHAT WE DO</span>
 <h2>Complete appliance solutions.</h2>
-<p>From a small repair to complete annual maintenance, our team is ready to help.</p>
+<p>Click any service below to explore its full description, pricing and details.</p>
 </div>
 
 <div class="service-grid">
-<article class="service-card">
+<article class="service-card" role="button" tabindex="0" data-service="repair">
 <div class="service-icon">⚙</div>
 <h3>Repair & Breakdown</h3>
 <p>Diagnosis and repair support for appliance faults and breakdowns.</p>
+<span class="view-details">View full details & pricing →</span>
 </article>
-<article class="service-card">
+
+<article class="service-card" role="button" tabindex="0" data-service="gas">
 <div class="service-icon">❄</div>
 <h3>Gas Filling & Cooling</h3>
 <p>Applicable AC and refrigerator gas leakage inspection and gas charging.</p>
+<span class="view-details">View full details & pricing →</span>
 </article>
-<article class="service-card">
+
+<article class="service-card" role="button" tabindex="0" data-service="parts">
 <div class="service-icon">🔧</div>
 <h3>Parts Replacement</h3>
 <p>Compatible spare parts replacement after inspection and customer approval.</p>
+<span class="view-details">View full details & pricing →</span>
 </article>
-<article class="service-card">
+
+<article class="service-card" role="button" tabindex="0" data-service="installation">
 <div class="service-icon">⌂</div>
 <h3>Installation</h3>
 <p>New appliance installation, shifting and uninstallation support.</p>
+<span class="view-details">View full details & pricing →</span>
 </article>
-<article class="service-card">
+
+<article class="service-card" role="button" tabindex="0" data-service="regular">
 <div class="service-icon">✧</div>
 <h3>Regular Servicing</h3>
 <p>Routine cleaning, inspection and preventive maintenance.</p>
+<span class="view-details">View full details & pricing →</span>
 </article>
-<article class="service-card">
+
+<article class="service-card" role="button" tabindex="0" data-service="amc">
 <div class="service-icon">♡</div>
 <h3>Annual Maintenance</h3>
 <p>Choose a suitable AMC membership for eligible appliances and planned care.</p>
+<span class="view-details">View plans & full details →</span>
 </article>
 </div>
 </section>
+
+<!-- SERVICE DETAILS MODAL -->
+<div class="service-modal" id="serviceModal" aria-hidden="true">
+<div class="service-modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<button class="modal-close" id="modalClose" type="button" aria-label="Close details">×</button>
+<div id="modalContent"></div>
+</div>
+</div>
 
 <!-- WHY SRA -->
 <section class="section section-soft">
@@ -248,14 +296,14 @@
 </div>
 </section>
 
-<!-- PREMIUM AMC SALES SECTION -->
+<!-- AMC PLANS -->
 <section class="section" id="amc">
 <div class="amc-section">
 
 <div class="amc-heading">
 <span class="eyebrow">SRA ANNUAL MAINTENANCE MEMBERSHIP</span>
 <h2>Don't wait for a breakdown.<br>Choose year-round appliance care.</h2>
-<p>Your appliances work every day. Give them the attention they deserve with an SRA Annual Maintenance Contract. Choose a membership that matches your appliance care needs and enjoy planned maintenance with convenient service support.</p>
+<p>Choose a membership that matches your appliance care needs. Plan coverage, appliance eligibility and charges will be confirmed before enrolment.</p>
 </div>
 
 <div class="amc-benefits">
@@ -265,65 +313,66 @@
 </div>
 <div class="amc-benefit">
 <strong>⚙ Convenient Service Support</strong>
-<p>Get a dedicated way to request assistance for appliances covered by your plan.</p>
+<p>Request assistance for appliances covered by your selected plan.</p>
 </div>
 <div class="amc-benefit">
-<strong>♡ Greater Peace of Mind</strong>
-<p>Understand your membership benefits, exclusions and applicable charges in advance.</p>
+<strong>♡ Clear Plan Terms</strong>
+<p>Understand membership benefits, exclusions and applicable charges in advance.</p>
 </div>
 </div>
 
 <div class="amc-plans">
 
 <article class="amc-plan">
-<span class="amc-plan-tag">ESSENTIAL MEMBERSHIP</span>
-<h3>SRA Essential</h3>
-<p>Smart basic maintenance for customers who want to keep their appliances in good condition.</p>
+<span class="amc-plan-tag">BRONZE MEMBERSHIP</span>
+<h3>SRA Bronze</h3>
+<p>Basic service and labour support for customers who want essential appliance care.</p>
+<div class="amc-price-label">Price on enquiry</div>
 <ul>
-<li>Scheduled maintenance options</li>
-<li>Preventive inspection as per plan</li>
-<li>Basic service request support</li>
-<li>Appliance-specific care options</li>
-<li>Transparent plan conditions</li>
+<li>Basic service support</li>
+<li>Eligible labour charges included</li>
+<li>Spare parts charged separately</li>
+<li>Coverage as per written AMC terms</li>
 </ul>
-<a class="btn btn-outline" href="booking.html?service=AMC&plan=Essential">Enquire Now →</a>
+<a class="btn btn-outline" href="booking.html?service=AMC&plan=Bronze">Enquire Now →</a>
 </article>
 
 <article class="amc-plan featured">
 <span class="amc-feature-label">POPULAR CHOICE</span>
-<span class="amc-plan-tag">ENHANCED MEMBERSHIP</span>
-<h3>SRA Smart Care</h3>
-<p>For customers who want added convenience and enhanced maintenance support.</p>
+<span class="amc-plan-tag">GOLD MEMBERSHIP</span>
+<h3>SRA Gold</h3>
+<p>Service and eligible spare parts support under the selected AMC agreement.</p>
+<div class="amc-price-label">Price on enquiry</div>
 <ul>
-<li>Essential membership benefits</li>
-<li>Priority service request handling</li>
-<li>Additional maintenance options</li>
-<li>Eligible appliance support</li>
-<li>Plan-specific service benefits</li>
+<li>Service support</li>
+<li>Eligible labour charges included</li>
+<li>Eligible spare parts included</li>
+<li>Coverage limits as per written terms</li>
 </ul>
-<a class="btn btn-primary" href="booking.html?service=AMC&plan=Smart%20Care">Choose Smart Care →</a>
+<a class="btn btn-primary" href="booking.html?service=AMC&plan=Gold">Choose Gold →</a>
 </article>
 
 <article class="amc-plan">
-<span class="amc-plan-tag">COMPLETE MEMBERSHIP</span>
-<h3>SRA Complete Care</h3>
-<p>A more comprehensive maintenance option for customers who want extended care.</p>
+<span class="amc-plan-tag">PLATINUM MEMBERSHIP</span>
+<h3>SRA Platinum</h3>
+<p>Comprehensive eligible coverage with three free preventive services during each one-year AMC period.</p>
+<div class="amc-price-label">Price on enquiry</div>
 <ul>
-<li>Smart Care membership benefits</li>
-<li>Enhanced maintenance options</li>
-<li>Eligible repair benefits as specified</li>
-<li>Parts benefits if included in plan</li>
-<li>Detailed membership terms</li>
+<li>All eligible service benefits</li>
+<li>Eligible labour charges included</li>
+<li>Eligible spare parts included</li>
+<li>3 free preventive services per 1-year AMC period</li>
+<li>Coverage as per written AMC terms</li>
 </ul>
-<a class="btn btn-outline" href="booking.html?service=AMC&plan=Complete%20Care">Enquire Now →</a>
+<a class="btn btn-outline" href="booking.html?service=AMC&plan=Platinum">Enquire Now →</a>
 </article>
 
 </div>
 
 <p class="amc-note">
-Membership availability, appliance eligibility, service visits, repair benefits,
-spare parts, exclusions and charges depend on the selected plan and written terms.
-All applicable benefits and charges will be explained before enrolment.
+AMC pricing depends on appliance category, model, age, location and selected coverage.
+LG portal prices are not being represented as confirmed SRA prices. Final SRA membership
+price and inclusions will be shared in a written quotation before enrolment.
 </p>
 
 <div class="amc-bottom">
@@ -360,5 +409,254 @@ All applicable benefits and charges will be explained before enrolment.
 
 <script src="config.js"></script>
 <script src="common.js"></script>
+
+<script>
+const serviceDetails = {
+repair: {
+eyebrow:"Repair & Breakdown",
+title:"Appliance Repair & Breakdown Service",
+description:"If your appliance stops working, makes unusual noise, does not cool, leaks water or shows an error, SRA COMPANY can arrange inspection and repair support.",
+included:[
+"Initial appliance inspection and fault diagnosis",
+"Explanation of the identified problem",
+"Repair estimate before additional work",
+"Repair after customer approval",
+"Functional check after completed repair"
+],
+priceTitle:"Published Godrej reference service charges",
+prices:[
+["Refrigerator – Direct Cool / Visi Cooler","₹450"],
+["Refrigerator – Frost Free","₹550"],
+["Refrigerator – Bottom Mount","₹650"],
+["Refrigerator – Side by Side / selected freezers","₹800"],
+["AC – Window visit charge","₹500"],
+["AC – Split visit charge","₹650"],
+["AC – Cassette / Tower visit charge","₹750"],
+["Washing Machine – Semi Automatic","₹450"],
+["Washing Machine – Fully Automatic Top Load","₹550"],
+["Washing Machine – Front Load","₹600"],
+["Air Cooler – All types","₹400"],
+["Microwave Oven – All types","₹450"],
+["Water / Air Purifier – All types","₹400"]
+],
+extra:"These are published reference service/visit charges, not complete repair prices. Spare parts, major repair work and any additional work may cost extra after inspection and approval.",
+booking:"booking.html"
+},
+gas: {
+eyebrow:"Gas Filling & Cooling",
+title:"AC & Refrigerator Gas Charging",
+description:"Cooling problems can be caused by leakage, a component fault, airflow problems or low refrigerant. A technician should inspect the appliance and identify the cause before gas charging.",
+included:[
+"Cooling complaint inspection",
+"Leakage inspection where applicable",
+"Estimate before gas charging",
+"Gas charging after customer approval",
+"Cooling performance check after work"
+],
+priceTitle:"Published Godrej reference gas charging totals",
+prices:[
+["Refrigerator – Direct Cool / Visi Cooler","₹1,525"],
+["Refrigerator – Frost Free","₹1,625"],
+["Refrigerator – Bottom Mount","₹1,800"],
+["Refrigerator – Side by Side","₹1,950"],
+["Deep Freezer","₹1,725"],
+["Window AC","₹2,400"],
+["Split AC","₹2,950"],
+["Cassette / Tower AC","₹5,050"]
+],
+extra:"Listed totals combine gas charging, service and transportation in the referenced schedule. Actual refrigerant type, leakage repair, additional parts and site conditions must be checked before confirming the final estimate. Gas should not be charged without addressing leakage where present.",
+booking:"booking.html"
+},
+parts: {
+eyebrow:"Parts Replacement",
+title:"Spare Parts Replacement Service",
+description:"When a component is damaged or faulty, SRA COMPANY can arrange inspection and a replacement estimate. Parts are replaced only after the customer approves the quoted work.",
+included:[
+"Appliance and component inspection",
+"Fault confirmation before replacement",
+"Compatible replacement part options where available",
+"Part and labour estimate before work",
+"Testing after replacement"
+],
+priceTitle:"Parts pricing",
+prices:[
+["Spare parts","Price after inspection"],
+["Labour charges","As applicable to the job"],
+["Major repair work","Additional charges may apply"]
+],
+extra:"The Godrej service-charge schedule does not provide one universal price for every spare part. Part prices depend on appliance brand, model, part number and availability. No part will be replaced without customer approval.",
+booking:"booking.html"
+},
+installation: {
+eyebrow:"Installation & Uninstallation",
+title:"Appliance Installation Service",
+description:"Get assistance with installation, shifting or uninstallation of selected home appliances. Requirements vary by appliance type and installation location.",
+included:[
+"Site and installation requirement check",
+"Installation estimate before confirmation",
+"Basic installation support as agreed",
+"Safety and functional checks where applicable",
+"Uninstallation or shifting estimate on request"
+],
+priceTitle:"Installation pricing",
+prices:[
+["Appliance installation","Price after site / requirement check"],
+["AC installation or shifting","Quotation based on AC type and site"],
+["Additional copper pipe, stand, drain or wiring","Charged separately if required"],
+["UPS installation reference charge","₹250"]
+],
+extra:"The ₹250 UPS installation amount is a published reference charge for UPS installation only. It is not an AC or general appliance installation rate. AC installation and shifting charges must be quoted according to the actual work and material required.",
+booking:"booking.html"
+},
+regular: {
+eyebrow:"Regular Servicing",
+title:"Regular Appliance Servicing & Maintenance",
+description:"Routine servicing helps keep appliances clean and operating properly. The exact work depends on appliance type, condition and service selected.",
+included:[
+"Visual inspection of the appliance",
+"Cleaning or servicing as per selected service",
+"Basic operating checks",
+"Identification of visible issues",
+"Recommendations for additional repair if needed"
+],
+priceTitle:"Published Godrej reference service charges",
+prices:[
+["AC Dry Service – Window","₹580"],
+["AC Dry Service – Split","₹650"],
+["AC Dry Service – Cassette / Tower","₹800"],
+["AC Wet Service with Jet Pump – Window","₹830"],
+["AC Wet Service with Jet Pump – Split","₹900"],
+["AC Wet Service with Jet Pump – Cassette / Tower","₹999"],
+["Air Cooler – All types","₹400"],
+["Water / Air Purifier – All types","₹400"],
+["Washing Machine – Semi Automatic","₹450"],
+["Washing Machine – Fully Automatic Top Load","₹550"],
+["Washing Machine – Front Load","₹600"]
+],
+extra:"These are reference charges from the published schedule. Chemicals, consumables, spare parts, transport or extra work may be charged separately where applicable. Confirm the final scope before service.",
+booking:"booking.html"
+},
+amc: {
+eyebrow:"Annual Maintenance Contract",
+title:"Choose Your SRA AMC Membership",
+description:"SRA COMPANY offers three proposed membership levels. Final coverage, appliance eligibility, price and exclusions will be written in the quotation and AMC agreement.",
+included:[
+"Bronze: basic service and eligible labour charges",
+"Gold: service, labour and eligible parts",
+"Platinum: complete eligible coverage and 3 free preventive services during each one-year AMC period",
+"All plans subject to appliance eligibility and written terms"
+],
+priceTitle:"SRA AMC Membership Plans",
+prices:[
+["Bronze Plan","Price on enquiry"],
+["Gold Plan","Price on enquiry"],
+["Platinum Plan","Price on enquiry"]
+],
+extra:"AMC prices depend on appliance type, model, age, location and coverage. Do not assume that every part or every breakdown is covered. The final price and coverage will be confirmed before enrolment.",
+booking:"booking.html?service=AMC"
+}
+};
+
+const serviceModal = document.getElementById("serviceModal");
+const modalContent = document.getElementById("modalContent");
+const modalClose = document.getElementById("modalClose");
+
+function openServiceDetails(key){
+  const item = serviceDetails[key];
+  if(!item) return;
+
+  const rows = item.prices.map(row =>
+    `<tr><td>${row[0]}</td><td>${row[1]}</td></tr>`
+  ).join("");
+
+  const included = item.included.map(point =>
+    `<li>${point}</li>`
+  ).join("");
+
+  modalContent.innerHTML = `
+    <span class="modal-eyebrow">${item.eyebrow}</span>
+    <h2 class="modal-title" id="modalTitle">${item.title}</h2>
+    <p class="modal-description">${item.description}</p>
+
+    <div class="modal-section">
+      <h3>What's included</h3>
+      <ul>${included}</ul>
+    </div>
+
+    <div class="modal-section">
+      <h3>${item.priceTitle}</h3>
+      <table class="modal-price-table">
+        <thead><tr><th>Service / Appliance</th><th>Amount</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <p class="modal-price-note">${item.extra}</p>
+    </div>
+
+    <div class="modal-section">
+      <h3>Important terms</h3>
+      <ul>
+        <li>Final work scope and estimate will be shared before starting the job.</li>
+        <li>Additional parts or work require customer approval.</li>
+        <li>Published reference charges do not mean SRA COMPANY is an authorised Godrej service centre.</li>
+        <li>SRA COMPANY provides independent multi-brand service assistance.</li>
+      </ul>
+    </div>
+
+    <div class="modal-actions">
+      <a class="btn btn-primary" href="${item.booking}">Book This Service →</a>
+      <button class="btn btn-outline" type="button" id="modalDone">Close Details</button>
+    </div>
+
+    <p class="modal-source">
+      Reference: Godrej Enterprises Group published service-charge pages.
+      <a href="https://www.godrejenterprises.com/support/appliances/air-conditioners/service-repair-pricelist" target="_blank" rel="noopener">AC price list</a> ·
+      <a href="https://www.godrejenterprises.com/support/appliances/refrigerators/service-repair-pricelist" target="_blank" rel="noopener">Refrigerator price list</a> ·
+      <a href="https://www.godrejenterprises.com/support/appliances/washing-machines/service-repair-pricelist" target="_blank" rel="noopener">Washing machine price list</a>.
+      Amounts shown are reference figures from the available published schedule effective 1 February 2026; confirm the latest official schedule before quoting customers.
+    </p>
+  `;
+
+  serviceModal.classList.add("active");
+  serviceModal.setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+
+  const done = document.getElementById("modalDone");
+  if(done) done.addEventListener("click",closeServiceDetails);
+
+  modalClose.focus();
+}
+
+function closeServiceDetails(){
+  serviceModal.classList.remove("active");
+  serviceModal.setAttribute("aria-hidden","true");
+  document.body.style.overflow="";
+}
+
+document.querySelectorAll(".service-card[data-service]").forEach(card=>{
+  card.addEventListener("click",()=>{
+    openServiceDetails(card.dataset.service);
+  });
+
+  card.addEventListener("keydown",event=>{
+    if(event.key==="Enter" || event.key===" "){
+      event.preventDefault();
+      openServiceDetails(card.dataset.service);
+    }
+  });
+});
+
+modalClose.addEventListener("click",closeServiceDetails);
+
+serviceModal.addEventListener("click",event=>{
+  if(event.target===serviceModal) closeServiceDetails();
+});
+
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape" && serviceModal.classList.contains("active")){
+    closeServiceDetails();
+  }
+});
+</script>
+
 </body>
 </html>
