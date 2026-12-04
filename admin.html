@@ -32,14 +32,23 @@
     .view-tab strong {font-size:27px;margin:5px 0}
     .view-tab span {font-size:12px;opacity:.75}
     .table-wrap {overflow-x:auto;margin:12px 0}
-    .tech-form,.inventory-form {
+    .tech-form,.inventory-form,.manual-complaint-form {
       display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));
       gap:14px;margin:18px 0;
     }
-    .tech-form label,.inventory-form label {display:block}
+    .tech-form label,.inventory-form label,.manual-complaint-form label {
+      display:block;
+    }
     .tech-form input,.inventory-form input,.inventory-form select,
-    .inventory-form textarea {
+    .inventory-form textarea,.manual-complaint-form input,
+    .manual-complaint-form textarea {
       width:100%;box-sizing:border-box;margin-top:7px;
+    }
+    .manual-complaint-form textarea {
+      min-height:85px;padding:10px;
+    }
+    .manual-complaint-form .full-width {
+      grid-column:1/-1;
     }
     .inventory-form textarea {min-height:70px;padding:10px}
     .inventory-card {
@@ -148,6 +157,92 @@
     <!-- COMPLAINTS -->
     <section id="complaints-section" class="admin-section">
       <h2>Complaints Management</h2>
+
+      <!-- MANUAL COMPLAINT REGISTRATION -->
+      <div class="form-card">
+        <h3>Register New Complaint Manually</h3>
+        <p class="muted">
+          Admin can register a customer complaint directly from this dashboard.
+          The complaint will appear in Active Complaints.
+        </p>
+
+        <form id="manual-complaint-form" class="manual-complaint-form">
+
+          <label>Customer Name
+            <input
+              name="customer_name"
+              type="text"
+              maxlength="100"
+              autocomplete="name"
+              required
+            >
+          </label>
+
+          <label>Mobile Number
+            <input
+              name="phone"
+              type="tel"
+              inputmode="numeric"
+              pattern="[6-9][0-9]{9}"
+              maxlength="10"
+              placeholder="10-digit mobile number"
+              autocomplete="tel"
+              required
+            >
+          </label>
+
+          <label class="full-width">Customer Address
+            <textarea
+              name="address"
+              maxlength="300"
+              placeholder="Enter complete customer address"
+              autocomplete="street-address"
+              required
+            ></textarea>
+          </label>
+
+          <label class="full-width">Issue Type / Appliance
+            <input
+              name="issue_type"
+              type="text"
+              maxlength="100"
+              placeholder="Example: AC Repair, Washing Machine, Refrigerator"
+              required
+            >
+          </label>
+
+          <label class="full-width">Problem Description
+            <textarea
+              name="description"
+              maxlength="1500"
+              placeholder="Describe the customer's problem..."
+              required
+            ></textarea>
+          </label>
+
+          <div class="full-width">
+            <button
+              id="manual-complaint-submit"
+              class="btn btn-primary"
+              type="submit"
+            >
+              Register Complaint
+            </button>
+            <p
+              id="manual-complaint-status"
+              class="form-status"
+              role="status"
+              aria-live="polite"
+            ></p>
+          </div>
+
+        </form>
+
+        <p class="settings-help">
+          Note: Manually registered complaints do not send SMS or WhatsApp notifications to customers.
+        </p>
+      </div>
+
       <div class="actions">
         <button id="export-btn" class="btn btn-outline" type="button">Export Complaints CSV ↓</button>
       </div>
