@@ -72,7 +72,6 @@ function formValue(form, name) {
 
 function setStatus(id, message, isError = false) {
   const element = $(id);
-
   if (!element) return;
 
   element.textContent = message;
@@ -82,15 +81,19 @@ function setStatus(id, message, isError = false) {
 }
 
 function note(message, isError = false) {
-  $("admin-status").textContent = message;
-  $("admin-status").className = isError
-    ? "notice error"
-    : "notice";
+  const element = $("admin-status");
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = isError ? "notice error" : "notice";
 }
 
 function inventoryNote(message, isError = false) {
-  $("inventory-status").textContent = message;
-  $("inventory-status").className = isError
+  const element = $("inventory-status");
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = isError
     ? "notice inventory-note error"
     : "notice inventory-note";
 }
@@ -142,17 +145,24 @@ function showSection(section) {
     complaints: "complaints-section",
     requests: "requests-section",
     technicians: "technicians-section",
-    inventory: "inventory-section"
+    inventory: "inventory-section",
+    settings: "settings-section"
   };
 
   Object.entries(sections).forEach(([key, id]) => {
-    $(id).hidden = key !== section;
+    const element = $(id);
+    if (element) element.hidden = key !== section;
   });
 
   $("complaints-tab").classList.toggle("active", section === "complaints");
   $("requests-tab").classList.toggle("active", section === "requests");
   $("technicians-tab").classList.toggle("active", section === "technicians");
   $("inventory-tab").classList.toggle("active", section === "inventory");
+
+  const settingsTab = $("settings-tab");
+  if (settingsTab) {
+    settingsTab.classList.toggle("active", section === "settings");
+  }
 }
 
 function switchComplaintView(view) {
@@ -369,12 +379,135 @@ async function createTechnician(event) {
 
 
 /* =========================
+   ADMIN ACCOUNT SETTINGS
+========================= */
+
+async function changeAdminPassword(event) {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+
+  const currentPassword = formValue(form, "current_password");
+  const newPassword = formValue(form, "new_password");
+  const confirmPassword = formValue(form, "confirm_password");
+
+  const status = $("password-change-status");
+
+  if (!status) return;
+
+  status.textContent = "";
+
+  if (!currentUserId) {
+    status.textContent = "Admin session not found. Please sign in again.";
+    return;
+  }
+
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    status.textContent = "Please fill in all password fields.";
+    return;
+  }
+
+  if (newPassword.length < 12) {
+    status.textContent =
+      "New password must contain at least 12 characters.";
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    status.textContent =
+      "New password and confirmation do not match.";
+    return;
+  }
+
+  if (newPassword === currentPassword) {
+    status.textContent =
+      "New password must be different from current password.";
+    return;
+  }
+
+  const submitButton = form.querySelector('[type="submit"]');
+
+  if (submitButton) submitButton.disabled = true;
+
+  try {
+    status.textContent = "Verifying Admin account...";
+
+    const {
+      data: userData,
+      error: userError
+    } = await db.auth.getUser();
+
+    if (
+      userError ||
+      !userData?.user ||
+      userData.user.id !== currentUserId ||
+      !userData.user.email
+    ) {
+      status.textContent =
+        "Admin session could not be verified. Please sign in again.";
+      return;
+    }
+
+    const { data: profile, error: profileError } = await db
+      .from("admin_profiles")
+      .select("role")
+      .eq("id", currentUserId)
+      .maybeSingle();
+
+    if (
+      profileError ||
+      !profile ||
+      profile.role !== "admin"
+    ) {
+      status.textContent =
+        "Admin permission verification failed.";
+      return;
+    }
+
+    status.textContent = "Verifying current password...";
+
+    const { error: verifyError } = await db.auth.signInWithPassword({
+      email: userData.user.email,
+      password: currentPassword
+    });
+
+    if (verifyError) {
+      status.textContent = "Current password is incorrect.";
+      return;
+    }
+
+    status.textContent = "Updating Admin password...";
+
+    const { error: updateError } = await db.auth.updateUser({
+      password: newPassword
+    });
+
+    if (updateError) {
+      status.textContent =
+        "Password could not be changed: " + updateError.message;
+      return;
+    }
+
+    form.reset();
+
+    status.textContent =
+      "Admin password changed successfully.";
+
+  } catch (error) {
+    status.textContent =
+      "Password update failed: " + error.message;
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+
+
+/* =========================
    INVENTORY SELECT HELPERS
 ========================= */
 
 function setOptions(id, items, valueField, labelFunction, firstLabel) {
   const select = $(id);
-
   if (!select) return;
 
   const previous = select.value;
@@ -927,7 +1060,10 @@ async function addInventoryPurchase(event) {
   form.reset();
   $("purchase-total").value = "";
 
-  setStatus("purchase-status", "Purchase saved. Stock movement is recorded by the database.");
+  setStatus(
+    "purchase-status",
+    "Purchase saved. Stock movement is recorded by the database."
+  );
 
   await loadInventory();
 }
@@ -1309,6 +1445,25 @@ function setupEvents() {
     showSection("inventory");
     showInventoryPanel("overview");
   });
+
+  /* Admin Account Settings */
+
+  const settingsTab = $("settings-tab");
+
+  if (settingsTab) {
+    settingsTab.addEventListener("click", () => {
+      showSection("settings");
+    });
+  }
+
+  const passwordForm = $("admin-password-form");
+
+  if (passwordForm) {
+    passwordForm.addEventListener(
+      "submit",
+      changeAdminPassword
+    );
+  }
 
   $("open-tab").addEventListener("click", () => {
     switchComplaintView("open");
