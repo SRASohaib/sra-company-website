@@ -237,6 +237,141 @@ async function loadComplaints() {
   renderComplaints();
 }
 
+
+/* =========================
+   MANUAL COMPLAINT REGISTRATION
+========================= */
+
+async function createManualComplaint(event) {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const submitButton = $("manual-complaint-submit");
+
+  const payload = {
+    customer_name: formValue(form, "customer_name"),
+    phone: formValue(form, "phone"),
+    address: formValue(form, "address"),
+    issue_type: formValue(form, "issue_type"),
+    description: formValue(form, "description"),
+    status: "open"
+  };
+
+  if (!currentUserId) {
+    setStatus(
+      "manual-complaint-status",
+      "Admin session not found. Please sign in again.",
+      true
+    );
+    return;
+  }
+
+  if (
+    !payload.customer_name ||
+    !payload.phone ||
+    !payload.address ||
+    !payload.issue_type ||
+    !payload.description
+  ) {
+    setStatus(
+      "manual-complaint-status",
+      "Please fill in all complaint details.",
+      true
+    );
+    return;
+  }
+
+  if (payload.customer_name.length > 100) {
+    setStatus(
+      "manual-complaint-status",
+      "Customer name is too long.",
+      true
+    );
+    return;
+  }
+
+  if (!/^[6-9][0-9]{9}$/.test(payload.phone)) {
+    setStatus(
+      "manual-complaint-status",
+      "Enter a valid 10-digit Indian mobile number.",
+      true
+    );
+    return;
+  }
+
+  if (payload.address.length > 300) {
+    setStatus(
+      "manual-complaint-status",
+      "Address is too long.",
+      true
+    );
+    return;
+  }
+
+  if (payload.issue_type.length > 100) {
+    setStatus(
+      "manual-complaint-status",
+      "Issue type is too long.",
+      true
+    );
+    return;
+  }
+
+  if (payload.description.length > 1500) {
+    setStatus(
+      "manual-complaint-status",
+      "Problem description is too long.",
+      true
+    );
+    return;
+  }
+
+  if (submitButton) submitButton.disabled = true;
+
+  setStatus(
+    "manual-complaint-status",
+    "Registering complaint..."
+  );
+
+  try {
+    const { error } = await db
+      .from("complaints")
+      .insert(payload);
+
+    if (error) throw error;
+
+    form.reset();
+
+    setStatus(
+      "manual-complaint-status",
+      "Complaint registered successfully. No customer notification was sent."
+    );
+
+    currentView = "open";
+
+    try {
+      await loadComplaints();
+      switchComplaintView("open");
+    } catch (refreshError) {
+      note(
+        "Complaint saved, but the list could not refresh: " +
+        refreshError.message,
+        true
+      );
+    }
+
+  } catch (error) {
+    setStatus(
+      "manual-complaint-status",
+      "Complaint registration failed: " + error.message,
+      true
+    );
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+
+
 async function closeComplaint(id) {
   if (!confirm("Are you sure you want to close this complaint?")) {
     return;
@@ -1428,6 +1563,17 @@ async function login(event) {
 function setupEvents() {
 
   $("admin-login-form").addEventListener("submit", login);
+
+  /* Manual Complaint Registration */
+
+  const manualComplaintForm = $("manual-complaint-form");
+
+  if (manualComplaintForm) {
+    manualComplaintForm.addEventListener(
+      "submit",
+      createManualComplaint
+    );
+  }
 
   $("complaints-tab").addEventListener("click", () => {
     showSection("complaints");
