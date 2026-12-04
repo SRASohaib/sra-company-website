@@ -8,34 +8,59 @@
   <link rel="stylesheet" href="style.css">
 
   <style>
+    .admin-tabs {
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin:20px 0;
+    }
+    .admin-tab {
+      padding:12px 18px;
+      border:1px solid #aaa;
+      border-radius:10px;
+      background:transparent;
+      color:inherit;
+      cursor:pointer;
+      font:inherit;
+    }
+    .admin-tab.active {
+      border:2px solid #2563eb;
+      background:rgba(37,99,235,.08);
+    }
     .view-tab {
-      appearance: none;
-      width: 100%;
-      text-align: left;
-      cursor: pointer;
-      font: inherit;
-      color: inherit;
-      background: transparent;
-      border: 1px solid #aaa;
-      border-radius: 12px;
-      padding: 16px;
+      appearance:none;
+      width:100%;
+      text-align:left;
+      cursor:pointer;
+      font:inherit;
+      color:inherit;
+      background:transparent;
+      border:1px solid #aaa;
+      border-radius:12px;
+      padding:16px;
     }
     .view-tab.active {
-      border: 2px solid #2563eb;
-      background: rgba(37,99,235,.07);
+      border:2px solid #2563eb;
+      background:rgba(37,99,235,.07);
     }
     .view-tab small,
     .view-tab strong,
     .view-tab span {
-      display: block;
+      display:block;
     }
     .view-tab strong {
-      font-size: 28px;
-      margin: 5px 0;
+      font-size:28px;
+      margin:5px 0;
     }
     .view-tab span {
-      font-size: 12px;
-      opacity: .75;
+      font-size:12px;
+      opacity:.75;
+    }
+    .table-wrap {
+      overflow-x:auto;
+    }
+    .admin-section[hidden] {
+      display:none !important;
     }
   </style>
 </head>
@@ -49,7 +74,7 @@
   <section class="admin-intro">
     <span class="eyebrow">RESTRICTED ACCESS</span>
     <h1>Admin <em>Portal</em></h1>
-    <p>Manage customer complaints and export records.</p>
+    <p>Manage customer complaints and connection requests.</p>
   </section>
 
   <section id="admin-login" class="form-card admin-login">
@@ -66,12 +91,10 @@
         <input name="password" type="password" required autocomplete="current-password">
       </label>
 
-      <button class="btn btn-primary" type="submit">
-        Sign in
-      </button>
+      <button class="btn btn-primary" type="submit">Sign in</button>
 
       <p id="login-status" class="form-note" role="status">
-        Admin access is available only after Supabase is configured and an admin account is created.
+        Admin access is available only after Supabase is configured.
       </p>
     </form>
   </section>
@@ -80,77 +103,115 @@
 
     <div class="admin-toolbar">
       <div>
-        <h2>Complaints Management</h2>
-        <p class="muted">
-          Manage open complaints and maintain all customer records.
-        </p>
+        <h2>Admin Dashboard</h2>
+        <p class="muted">Manage customer records and service requests.</p>
       </div>
 
       <div class="actions">
-        <button id="export-btn" class="btn btn-outline">
-          Export CSV ↓
-        </button>
-
-        <button id="refresh-btn" class="btn btn-primary">
+        <button id="refresh-btn" class="btn btn-primary" type="button">
           Refresh
         </button>
-
-        <button id="logout-btn" class="btn btn-ghost">
+        <button id="logout-btn" class="btn btn-ghost" type="button">
           Sign out
         </button>
       </div>
     </div>
 
-    <div class="stats-row">
-
-      <button
-        type="button"
-        id="open-tab"
-        class="stat-card view-tab active"
-        data-view="open"
-        aria-pressed="true">
-        <small>OPEN COMPLAINTS</small>
-        <strong id="open-count">0</strong>
-        <span>Click to view pending complaints →</span>
+    <div class="admin-tabs">
+      <button type="button" id="complaints-tab" class="admin-tab active">
+        Complaints
       </button>
-
-      <button
-        type="button"
-        id="all-tab"
-        class="stat-card view-tab"
-        data-view="all"
-        aria-pressed="false">
-        <small>ALL RECORDS</small>
-        <strong id="all-count">0</strong>
-        <span>Click to view all complaint records →</span>
+      <button type="button" id="requests-tab" class="admin-tab">
+        Connection Requests
+        (<span id="request-count">0</span>)
       </button>
-
     </div>
 
     <div id="admin-status" class="notice" role="status"></div>
 
-    <div class="table-wrap">
+    <section id="complaints-section" class="admin-section">
 
-      <table>
-        <thead>
-          <tr>
-            <th>Received</th>
-            <th>Customer</th>
-            <th>Phone</th>
-            <th>Issue</th>
-            <th>Details</th>
-            <th>Action / Status</th>
-          </tr>
-        </thead>
+      <h2>Complaints Management</h2>
 
-        <tbody id="complaint-rows">
-          <tr>
-            <td colspan="6">No complaints loaded.</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="actions">
+        <button id="export-btn" class="btn btn-outline" type="button">
+          Export Complaints CSV ↓
+        </button>
+      </div>
 
-    </div>
+      <div class="stats-row">
+
+        <button type="button" id="open-tab"
+          class="stat-card view-tab active"
+          data-view="open" aria-pressed="true">
+          <small>OPEN COMPLAINTS</small>
+          <strong id="open-count">0</strong>
+          <span>Click to view pending complaints →</span>
+        </button>
+
+        <button type="button" id="all-tab"
+          class="stat-card view-tab"
+          data-view="all" aria-pressed="false">
+          <small>ALL RECORDS</small>
+          <strong id="all-count">0</strong>
+          <span>Click to view all complaint records →</span>
+        </button>
+
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Received</th>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Issue</th>
+              <th>Details</th>
+              <th>Action / Status</th>
+            </tr>
+          </thead>
+          <tbody id="complaint-rows">
+            <tr><td colspan="6">No complaints loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section id="requests-section" class="admin-section" hidden>
+
+      <div class="admin-toolbar">
+        <div>
+          <h2>Connection Requests</h2>
+          <p class="muted">Customer registration and service plan requests.</p>
+        </div>
+
+        <button id="export-requests-btn" class="btn btn-outline" type="button">
+          Export Requests CSV ↓
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Received</th>
+              <th>Customer Name</th>
+              <th>Phone</th>
+              <th>Email</th>
+              <th>Plan</th>
+              <th>Address</th>
+              <th>Contact Time</th>
+            </tr>
+          </thead>
+          <tbody id="request-rows">
+            <tr><td colspan="7">No requests loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
 
   </section>
 
