@@ -62,6 +62,33 @@
     }
     .low-stock {font-weight:700;color:#b45309}
     .form-status {min-height:20px;margin-top:10px}
+
+    .settings-card {
+      max-width:650px;
+      margin:18px 0;
+    }
+    .settings-form {
+      display:grid;
+      gap:15px;
+      margin-top:20px;
+    }
+    .settings-form label {
+      display:block;
+    }
+    .settings-form input {
+      width:100%;
+      box-sizing:border-box;
+      margin-top:7px;
+    }
+    .settings-help {
+      font-size:13px;
+      opacity:.75;
+      margin-top:8px;
+    }
+    #password-change-status {
+      min-height:22px;
+      margin-top:14px;
+    }
   </style>
 </head>
 
@@ -113,6 +140,7 @@
       </button>
       <button id="technicians-tab" class="admin-tab" type="button">Technician Management</button>
       <button id="inventory-tab" class="admin-tab" type="button">Inventory Management</button>
+      <button id="settings-tab" class="admin-tab" type="button">Account Settings</button>
     </div>
 
     <div id="admin-status" class="notice" role="status"></div>
@@ -519,6 +547,62 @@
       </div>
 
     </section>
+
+    <!-- ACCOUNT SETTINGS -->
+    <section id="settings-section" class="admin-section" hidden>
+      <h2>Account Settings</h2>
+      <p class="muted">Manage your Admin account password.</p>
+
+      <div class="form-card settings-card">
+        <h3>Change Admin Password</h3>
+        <p class="muted">
+          Enter your current password, then choose a new password.
+        </p>
+
+        <form id="admin-password-form" class="settings-form">
+
+          <label>Current Password
+            <input
+              name="current_password"
+              type="password"
+              autocomplete="current-password"
+              required
+            >
+          </label>
+
+          <label>New Password
+            <input
+              name="new_password"
+              type="password"
+              minlength="12"
+              autocomplete="new-password"
+              required
+            >
+          </label>
+
+          <label>Confirm New Password
+            <input
+              name="confirm_password"
+              type="password"
+              minlength="12"
+              autocomplete="new-password"
+              required
+            >
+          </label>
+
+          <button class="btn btn-primary" type="submit">
+            Change Password
+          </button>
+        </form>
+
+        <p id="password-change-status" class="form-note" role="status"></p>
+
+        <p class="settings-help">
+          For security, use a password with at least 12 characters.
+        </p>
+      </div>
+    </section>
+
   </section>
 </main>
 
