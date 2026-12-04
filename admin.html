@@ -62,6 +62,23 @@
     .admin-section[hidden] {
       display:none !important;
     }
+    .tech-form {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:15px;
+      margin:20px 0;
+    }
+    .tech-form label {
+      display:block;
+    }
+    .tech-form input {
+      width:100%;
+      box-sizing:border-box;
+      margin-top:7px;
+    }
+    .tech-form button {
+      align-self:end;
+    }
   </style>
 </head>
 
@@ -74,7 +91,7 @@
   <section class="admin-intro">
     <span class="eyebrow">RESTRICTED ACCESS</span>
     <h1>Admin <em>Portal</em></h1>
-    <p>Manage customer complaints and connection requests.</p>
+    <p>Manage customer complaints, service requests and technicians.</p>
   </section>
 
   <section id="admin-login" class="form-card admin-login">
@@ -121,9 +138,14 @@
       <button type="button" id="complaints-tab" class="admin-tab active">
         Complaints
       </button>
+
       <button type="button" id="requests-tab" class="admin-tab">
         Connection Requests
         (<span id="request-count">0</span>)
+      </button>
+
+      <button type="button" id="technicians-tab" class="admin-tab">
+        Technician Management
       </button>
     </div>
 
@@ -207,6 +229,105 @@
           </thead>
           <tbody id="request-rows">
             <tr><td colspan="7">No requests loaded.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <section id="technicians-section" class="admin-section" hidden>
+
+      <h2>Technician Management</h2>
+      <p class="muted">
+        Create and manage SRA COMPANY technician accounts.
+      </p>
+
+      <div class="form-card">
+        <h3>Create New Technician</h3>
+
+        <form id="technician-create-form" class="tech-form">
+
+          <label>
+            Employee ID
+            <input
+              name="employee_id"
+              type="text"
+              placeholder="SRA-TECH-001"
+              minlength="3"
+              maxlength="30"
+              required>
+          </label>
+
+          <label>
+            Technician Name
+            <input
+              name="full_name"
+              type="text"
+              placeholder="Full name"
+              maxlength="100"
+              required>
+          </label>
+
+          <label>
+            Mobile Number
+            <input
+              name="phone"
+              type="tel"
+              inputmode="numeric"
+              placeholder="10-digit mobile number"
+              pattern="[6-9][0-9]{9}"
+              required>
+          </label>
+
+          <label>
+            Login Email
+            <input
+              name="email"
+              type="email"
+              placeholder="technician@example.com"
+              required>
+          </label>
+
+          <label>
+            Temporary Password
+            <input
+              name="password"
+              type="password"
+              minlength="12"
+              autocomplete="new-password"
+              placeholder="Minimum 12 characters"
+              required>
+          </label>
+
+          <button class="btn btn-primary" type="submit">
+            Create Technician Account
+          </button>
+
+        </form>
+
+        <p id="technician-status" class="form-note" role="status">
+          Technician accounts can only be created by an authorized Admin.
+        </p>
+      </div>
+
+      <h3>Technician Records</h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Employee ID</th>
+              <th>Name</th>
+              <th>Phone</th>
+              <th>Status</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+
+          <tbody id="technician-rows">
+            <tr>
+              <td colspan="5">No technician records loaded.</td>
+            </tr>
           </tbody>
         </table>
       </div>
