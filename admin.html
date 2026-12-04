@@ -8,82 +8,64 @@
   <link rel="stylesheet" href="style.css">
 
   <style>
-    .admin-tabs {
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      margin:20px 0;
+    .admin-tabs,.inventory-subtabs,.inventory-actions {
+      display:flex;flex-wrap:wrap;gap:9px;margin:18px 0;
     }
-    .admin-tab {
-      padding:12px 18px;
-      border:1px solid #aaa;
-      border-radius:10px;
-      background:transparent;
-      color:inherit;
-      cursor:pointer;
-      font:inherit;
+    .admin-tab,.inventory-subtabs button {
+      padding:11px 15px;border:1px solid #aaa;border-radius:9px;
+      background:transparent;color:inherit;cursor:pointer;font:inherit;
     }
-    .admin-tab.active {
-      border:2px solid #2563eb;
-      background:rgba(37,99,235,.08);
+    .admin-tab.active,.inventory-subtabs button.active {
+      border:2px solid #2563eb;background:rgba(37,99,235,.08);
+    }
+    .admin-section[hidden],.inventory-panel[hidden] {
+      display:none!important;
     }
     .view-tab {
-      appearance:none;
-      width:100%;
-      text-align:left;
-      cursor:pointer;
-      font:inherit;
-      color:inherit;
-      background:transparent;
-      border:1px solid #aaa;
-      border-radius:12px;
-      padding:16px;
+      width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;
+      background:transparent;border:1px solid #aaa;border-radius:12px;padding:15px;
     }
     .view-tab.active {
-      border:2px solid #2563eb;
-      background:rgba(37,99,235,.07);
+      border:2px solid #2563eb;background:rgba(37,99,235,.07);
     }
-    .view-tab small,
-    .view-tab strong,
-    .view-tab span {
-      display:block;
+    .view-tab small,.view-tab strong,.view-tab span {display:block}
+    .view-tab strong {font-size:27px;margin:5px 0}
+    .view-tab span {font-size:12px;opacity:.75}
+    .table-wrap {overflow-x:auto;margin:12px 0}
+    .tech-form,.inventory-form {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));
+      gap:14px;margin:18px 0;
     }
-    .view-tab strong {
-      font-size:28px;
-      margin:5px 0;
+    .tech-form label,.inventory-form label {display:block}
+    .tech-form input,.inventory-form input,.inventory-form select,
+    .inventory-form textarea {
+      width:100%;box-sizing:border-box;margin-top:7px;
     }
-    .view-tab span {
-      font-size:12px;
-      opacity:.75;
+    .inventory-form textarea {min-height:70px;padding:10px}
+    .inventory-card {
+      border:1px solid rgba(128,128,128,.35);border-radius:12px;
+      padding:16px;margin:17px 0;
     }
-    .table-wrap {
-      overflow-x:auto;
+    .inventory-grid {
+      display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+      gap:12px;margin:16px 0;
     }
-    .admin-section[hidden] {
-      display:none !important;
+    .inventory-stat {
+      border:1px solid rgba(128,128,128,.35);border-radius:10px;padding:14px;
     }
-    .tech-form {
-      display:grid;
-      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-      gap:15px;
-      margin:20px 0;
+    .inventory-stat strong {display:block;font-size:25px;margin-top:6px}
+    .inventory-note {margin:12px 0;min-height:20px}
+    .muted {opacity:.72}
+    .status-pill {
+      display:inline-block;border:1px solid #999;border-radius:20px;
+      padding:4px 8px;font-size:12px;
     }
-    .tech-form label {
-      display:block;
-    }
-    .tech-form input {
-      width:100%;
-      box-sizing:border-box;
-      margin-top:7px;
-    }
-    .tech-form button {
-      align-self:end;
-    }
+    .low-stock {font-weight:700;color:#b45309}
+    .form-status {min-height:20px;margin-top:10px}
   </style>
 </head>
 
 <body class="admin-body">
-
 <div id="site-header"></div>
 
 <main class="admin-main">
@@ -91,27 +73,22 @@
   <section class="admin-intro">
     <span class="eyebrow">RESTRICTED ACCESS</span>
     <h1>Admin <em>Portal</em></h1>
-    <p>Manage customer complaints, service requests and technicians.</p>
+    <p>Manage customer complaints, technicians and inventory operations.</p>
   </section>
 
+  <!-- ADMIN LOGIN -->
   <section id="admin-login" class="form-card admin-login">
-    <h2>Admin sign in</h2>
-
+    <h2>Admin Sign In</h2>
     <form id="admin-login-form">
-      <label>
-        Email
+      <label>Email
         <input name="email" type="email" required autocomplete="username">
       </label>
-
-      <label>
-        Password
+      <label>Password
         <input name="password" type="password" required autocomplete="current-password">
       </label>
-
-      <button class="btn btn-primary" type="submit">Sign in</button>
-
+      <button class="btn btn-primary" type="submit">Sign In</button>
       <p id="login-status" class="form-note" role="status">
-        Admin access is available only after Supabase is configured.
+        Admin access requires authorized credentials.
       </p>
     </form>
   </section>
@@ -121,76 +98,51 @@
     <div class="admin-toolbar">
       <div>
         <h2>Admin Dashboard</h2>
-        <p class="muted">Manage customer records and service requests.</p>
+        <p class="muted">SRA COMPANY Service Management</p>
       </div>
-
       <div class="actions">
-        <button id="refresh-btn" class="btn btn-primary" type="button">
-          Refresh
-        </button>
-        <button id="logout-btn" class="btn btn-ghost" type="button">
-          Sign out
-        </button>
+        <button id="refresh-btn" class="btn btn-primary" type="button">Refresh</button>
+        <button id="logout-btn" class="btn btn-ghost" type="button">Sign Out</button>
       </div>
     </div>
 
     <div class="admin-tabs">
-      <button type="button" id="complaints-tab" class="admin-tab active">
-        Complaints
+      <button id="complaints-tab" class="admin-tab active" type="button">Complaints</button>
+      <button id="requests-tab" class="admin-tab" type="button">
+        Connection Requests (<span id="request-count">0</span>)
       </button>
-
-      <button type="button" id="requests-tab" class="admin-tab">
-        Connection Requests
-        (<span id="request-count">0</span>)
-      </button>
-
-      <button type="button" id="technicians-tab" class="admin-tab">
-        Technician Management
-      </button>
+      <button id="technicians-tab" class="admin-tab" type="button">Technician Management</button>
+      <button id="inventory-tab" class="admin-tab" type="button">Inventory Management</button>
     </div>
 
     <div id="admin-status" class="notice" role="status"></div>
 
+    <!-- COMPLAINTS -->
     <section id="complaints-section" class="admin-section">
-
       <h2>Complaints Management</h2>
-
       <div class="actions">
-        <button id="export-btn" class="btn btn-outline" type="button">
-          Export Complaints CSV ↓
-        </button>
+        <button id="export-btn" class="btn btn-outline" type="button">Export Complaints CSV ↓</button>
       </div>
 
       <div class="stats-row">
-
-        <button type="button" id="open-tab"
-          class="stat-card view-tab active"
-          data-view="open" aria-pressed="true">
+        <button id="open-tab" class="stat-card view-tab active" type="button">
           <small>OPEN COMPLAINTS</small>
           <strong id="open-count">0</strong>
-          <span>Click to view pending complaints →</span>
+          <span>View pending complaints</span>
         </button>
-
-        <button type="button" id="all-tab"
-          class="stat-card view-tab"
-          data-view="all" aria-pressed="false">
+        <button id="all-tab" class="stat-card view-tab" type="button">
           <small>ALL RECORDS</small>
           <strong id="all-count">0</strong>
-          <span>Click to view all complaint records →</span>
+          <span>View all complaint records</span>
         </button>
-
       </div>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Received</th>
-              <th>Customer</th>
-              <th>Phone</th>
-              <th>Issue</th>
-              <th>Details</th>
-              <th>Action / Status</th>
+              <th>Received</th><th>Customer</th><th>Phone</th>
+              <th>Issue</th><th>Details</th><th>Action / Status</th>
             </tr>
           </thead>
           <tbody id="complaint-rows">
@@ -198,33 +150,21 @@
           </tbody>
         </table>
       </div>
-
     </section>
 
+    <!-- CONNECTION REQUESTS -->
     <section id="requests-section" class="admin-section" hidden>
-
-      <div class="admin-toolbar">
-        <div>
-          <h2>Connection Requests</h2>
-          <p class="muted">Customer registration and service plan requests.</p>
-        </div>
-
-        <button id="export-requests-btn" class="btn btn-outline" type="button">
-          Export Requests CSV ↓
-        </button>
-      </div>
-
+      <h2>Connection Requests</h2>
+      <p class="muted">Customer registration and service plan requests.</p>
+      <button id="export-requests-btn" class="btn btn-outline" type="button">
+        Export Requests CSV ↓
+      </button>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Received</th>
-              <th>Customer Name</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Plan</th>
-              <th>Address</th>
-              <th>Contact Time</th>
+              <th>Received</th><th>Customer</th><th>Phone</th><th>Email</th>
+              <th>Plan</th><th>Address</th><th>Contact Time</th>
             </tr>
           </thead>
           <tbody id="request-rows">
@@ -232,110 +172,354 @@
           </tbody>
         </table>
       </div>
-
     </section>
 
+    <!-- TECHNICIANS -->
     <section id="technicians-section" class="admin-section" hidden>
-
       <h2>Technician Management</h2>
-      <p class="muted">
-        Create and manage SRA COMPANY technician accounts.
-      </p>
+      <p class="muted">Create and manage authorized technician accounts.</p>
 
       <div class="form-card">
         <h3>Create New Technician</h3>
-
         <form id="technician-create-form" class="tech-form">
-
-          <label>
-            Employee ID
-            <input
-              name="employee_id"
-              type="text"
-              placeholder="SRA-TECH-001"
-              minlength="3"
-              maxlength="30"
-              required>
+          <label>Employee ID
+            <input name="employee_id" placeholder="SRA-TECH-001"
+              minlength="3" maxlength="30" required>
           </label>
-
-          <label>
-            Technician Name
-            <input
-              name="full_name"
-              type="text"
-              placeholder="Full name"
-              maxlength="100"
-              required>
+          <label>Technician Name
+            <input name="full_name" maxlength="100" required>
           </label>
-
-          <label>
-            Mobile Number
-            <input
-              name="phone"
-              type="tel"
-              inputmode="numeric"
-              placeholder="10-digit mobile number"
-              pattern="[6-9][0-9]{9}"
-              required>
+          <label>Mobile Number
+            <input name="phone" type="tel" inputmode="numeric"
+              pattern="[6-9][0-9]{9}" required>
           </label>
-
-          <label>
-            Login Email
-            <input
-              name="email"
-              type="email"
-              placeholder="technician@example.com"
-              required>
+          <label>Login Email
+            <input name="email" type="email" required>
           </label>
-
-          <label>
-            Temporary Password
-            <input
-              name="password"
-              type="password"
-              minlength="12"
-              autocomplete="new-password"
-              placeholder="Minimum 12 characters"
-              required>
+          <label>Temporary Password
+            <input name="password" type="password" minlength="12"
+              autocomplete="new-password" required>
           </label>
-
-          <button class="btn btn-primary" type="submit">
-            Create Technician Account
-          </button>
-
+          <button class="btn btn-primary" type="submit">Create Technician Account</button>
         </form>
-
-        <p id="technician-status" class="form-note" role="status">
-          Technician accounts can only be created by an authorized Admin.
-        </p>
+        <p id="technician-status" class="form-note" role="status"></p>
       </div>
 
       <h3>Technician Records</h3>
-
       <div class="table-wrap">
         <table>
           <thead>
-            <tr>
-              <th>Employee ID</th>
-              <th>Name</th>
-              <th>Phone</th>
-              <th>Status</th>
-              <th>Created</th>
-            </tr>
+            <tr><th>Employee ID</th><th>Name</th><th>Phone</th><th>Status</th><th>Created</th></tr>
           </thead>
-
           <tbody id="technician-rows">
-            <tr>
-              <td colspan="5">No technician records loaded.</td>
-            </tr>
+            <tr><td colspan="5">No technician records loaded.</td></tr>
           </tbody>
         </table>
       </div>
-
     </section>
 
-  </section>
+    <!-- INVENTORY -->
+    <section id="inventory-section" class="admin-section" hidden>
+      <h2>Inventory Management</h2>
+      <p class="muted">
+        Company stock, technician rental parts, returns, defective parts and warranty tracking.
+      </p>
 
+      <div id="inventory-status" class="notice inventory-note" role="status">
+        Inventory not loaded.
+      </div>
+
+      <div class="inventory-grid">
+        <div class="inventory-stat">
+          <span>Total Parts</span>
+          <strong id="inv-total-parts">0</strong>
+        </div>
+        <div class="inventory-stat">
+          <span>Main Available Stock</span>
+          <strong id="inv-total-stock">0</strong>
+        </div>
+        <div class="inventory-stat">
+          <span>Low Stock Items</span>
+          <strong id="inv-low-stock">0</strong>
+        </div>
+        <div class="inventory-stat">
+          <span>Active Suppliers</span>
+          <strong id="inv-suppliers-count">0</strong>
+        </div>
+        <div class="inventory-stat">
+          <span>Parts With Technicians</span>
+          <strong id="inv-outstanding-count">0</strong>
+        </div>
+        <div class="inventory-stat">
+          <span>Defective Returns</span>
+          <strong id="inv-defective-count">0</strong>
+        </div>
+      </div>
+
+      <div class="inventory-subtabs">
+        <button type="button" class="active" data-inv-panel="overview">Overview</button>
+        <button type="button" data-inv-panel="parts">Parts</button>
+        <button type="button" data-inv-panel="suppliers">Suppliers</button>
+        <button type="button" data-inv-panel="purchases">Purchases</button>
+        <button type="button" data-inv-panel="issue">Issue / Rental</button>
+        <button type="button" data-inv-panel="returns">Returns</button>
+        <button type="button" data-inv-panel="warranty">Warranty</button>
+        <button type="button" data-inv-panel="history">History & Reports</button>
+      </div>
+
+      <!-- INVENTORY OVERVIEW -->
+      <div id="inv-panel-overview" class="inventory-panel">
+        <div class="inventory-card">
+          <h3>Main Warehouse Stock</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Part Code</th><th>Part Name</th><th>Brand</th>
+                  <th>Appliance</th><th>Available</th><th>Minimum</th><th>Alert</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-overview-rows">
+                <tr><td colspan="7">No stock loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="inventory-card">
+          <h3>Parts Currently With Technicians</h3>
+          <p class="muted">Issued parts minus all recorded returns.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Technician</th><th>Part</th><th>Complaint Assignment</th>
+                  <th>Issued</th><th>Returned</th><th>Outstanding</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-outstanding-rows">
+                <tr><td colspan="6">No outstanding parts loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PARTS -->
+      <div id="inv-panel-parts" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Add New Part</h3>
+          <form id="inventory-part-form" class="inventory-form">
+            <label>Part Code<input name="part_code" maxlength="60" required></label>
+            <label>Part Name<input name="part_name" maxlength="150" required></label>
+            <label>Brand<input name="brand" maxlength="100"></label>
+            <label>Appliance Type<input name="appliance_type" maxlength="100"></label>
+            <label>Unit<input name="unit" value="Piece" maxlength="30" required></label>
+            <label>Minimum Stock<input name="minimum_stock" type="number" min="0" step="1" value="0" required></label>
+            <label>Description<textarea name="description"></textarea></label>
+            <button class="btn btn-primary" type="submit">Add Part</button>
+          </form>
+        </div>
+        <div class="inventory-card">
+          <h3>Parts Catalogue</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Code</th><th>Name</th><th>Brand</th><th>Appliance</th><th>Unit</th><th>Minimum</th></tr></thead>
+              <tbody id="inventory-parts-rows">
+                <tr><td colspan="6">No parts loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUPPLIERS -->
+      <div id="inv-panel-suppliers" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Add Supplier / Local Vendor</h3>
+          <form id="inventory-supplier-form" class="inventory-form">
+            <label>Supplier Name<input name="supplier_name" maxlength="150" required></label>
+            <label>Contact Person<input name="contact_person" maxlength="120"></label>
+            <label>Phone<input name="phone" type="tel"></label>
+            <label>Email<input name="email" type="email"></label>
+            <label>GST Number<input name="gst_number" maxlength="30"></label>
+            <label>Address<textarea name="address"></textarea></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button class="btn btn-primary" type="submit">Add Supplier</button>
+          </form>
+        </div>
+        <div class="inventory-card">
+          <h3>Supplier Records</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th><th>GST</th><th>Status</th></tr></thead>
+              <tbody id="inventory-suppliers-rows">
+                <tr><td colspan="6">No suppliers loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PURCHASES -->
+      <div id="inv-panel-purchases" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Record Purchase / Stock In</h3>
+          <form id="inventory-purchase-form" class="inventory-form">
+            <label>Part<select id="purchase-part" name="part_id" required><option value="">Select part</option></select></label>
+            <label>Supplier<select id="purchase-supplier" name="supplier_id" required><option value="">Select supplier</option></select></label>
+            <label>Invoice Number<input name="invoice_number" maxlength="100"></label>
+            <label>Invoice Date<input name="invoice_date" type="date" required></label>
+            <label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+            <label>Unit Cost (₹)<input name="unit_cost" type="number" min="0" step="0.01" required></label>
+            <label>Total Cost (₹)<input id="purchase-total" type="text" readonly></label>
+            <label>Notes<textarea name="notes"></textarea></label>
+            <button class="btn btn-primary" type="submit">Save Purchase</button>
+          </form>
+          <p id="purchase-status" class="form-status" role="status"></p>
+        </div>
+        <div class="inventory-card">
+          <h3>Purchase History</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date</th><th>Invoice</th><th>Part</th><th>Supplier</th><th>Qty</th><th>Unit Cost</th><th>Total</th></tr></thead>
+              <tbody id="inventory-purchases-rows">
+                <tr><td colspan="7">No purchases loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ISSUE / RENTAL -->
+      <div id="inv-panel-issue" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Issue Part to Technician — Rental</h3>
+          <p class="muted">
+            Issue karte hi part main available stock se minus hoga aur Technician ke outstanding record mein dikhega.
+          </p>
+          <form id="inventory-issue-form" class="inventory-form">
+            <label>Part<select id="issue-part" name="part_id" required><option value="">Select part</option></select></label>
+            <label>Technician<select id="issue-technician" name="technician_id" required><option value="">Select technician</option></select></label>
+            <label>Complaint Assignment<select id="issue-assignment" name="assignment_id" required><option value="">Select assignment</option></select></label>
+            <label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+            <label>Issue Notes<textarea name="notes" placeholder="Rental / issue details"></textarea></label>
+            <button class="btn btn-primary" type="submit">Issue Part</button>
+          </form>
+          <p id="issue-status" class="form-status" role="status"></p>
+        </div>
+      </div>
+
+      <!-- RETURNS -->
+      <div id="inv-panel-returns" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Return New / Unused Part</h3>
+          <p class="muted">
+            New or unused condition mein accepted part main usable stock mein wapas add hoga.
+          </p>
+          <form id="inventory-return-form" class="inventory-form">
+            <label>Part<select id="return-part" name="part_id" required><option value="">Select part</option></select></label>
+            <label>Technician<select id="return-technician" name="technician_id" required><option value="">Select technician</option></select></label>
+            <label>Complaint Assignment<select id="return-assignment" name="assignment_id" required><option value="">Select assignment</option></select></label>
+            <label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+            <label>Condition Notes<textarea name="notes" placeholder="New / unused condition checked"></textarea></label>
+            <button class="btn btn-primary" type="submit">Accept New / Unused Return</button>
+          </form>
+          <p id="return-status" class="form-status" role="status"></p>
+        </div>
+
+        <div class="inventory-card">
+          <h3>Return Defective / Damaged Part</h3>
+          <p class="muted">
+            Defective part main usable stock mein add nahi hoga. Uska separate defective record banega.
+          </p>
+          <form id="inventory-defective-return-form" class="inventory-form">
+            <label>Part<select id="defective-part" name="part_id" required><option value="">Select part</option></select></label>
+            <label>Technician<select id="defective-technician" name="technician_id" required><option value="">Select technician</option></select></label>
+            <label>Complaint Assignment<select id="defective-assignment" name="assignment_id" required><option value="">Select assignment</option></select></label>
+            <label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+            <label>Defect Details<textarea name="notes" placeholder="Describe the defect / damage"></textarea></label>
+            <button class="btn btn-primary" type="submit">Accept Defective Return</button>
+          </form>
+          <p id="defective-return-status" class="form-status" role="status"></p>
+        </div>
+
+        <div class="inventory-card">
+          <h3>Parts With Technicians</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Technician</th><th>Part</th><th>Assignment</th><th>Issued</th><th>Returned</th><th>Outstanding</th></tr></thead>
+              <tbody id="inventory-return-outstanding-rows">
+                <tr><td colspan="6">No outstanding parts loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- WARRANTY -->
+      <div id="inv-panel-warranty" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Create Warranty Claim</h3>
+          <form id="inventory-warranty-form" class="inventory-form">
+            <label>Part<select id="warranty-part" name="part_id" required><option value="">Select part</option></select></label>
+            <label>Supplier<select id="warranty-supplier" name="supplier_id" required><option value="">Select supplier</option></select></label>
+            <label>Technician<select id="warranty-technician" name="technician_id"><option value="">Optional</option></select></label>
+            <label>Assignment<select id="warranty-assignment" name="assignment_id"><option value="">Optional</option></select></label>
+            <label>Quantity<input name="quantity" type="number" min="1" step="1" required></label>
+            <label>Warranty Reference<input name="warranty_reference"></label>
+            <label>Sent Date<input name="sent_date" type="date"></label>
+            <label>Remarks<textarea name="remarks"></textarea></label>
+            <button class="btn btn-primary" type="submit">Create Warranty Claim</button>
+          </form>
+          <p id="warranty-status" class="form-status" role="status"></p>
+        </div>
+
+        <div class="inventory-card">
+          <h3>Warranty Claims & Replacement Tracking</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Created</th><th>Part</th><th>Supplier</th><th>Qty</th>
+                  <th>Reference</th><th>Status</th><th>Replacement Qty</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-warranty-rows">
+                <tr><td colspan="7">No warranty claims loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY & REPORTS -->
+      <div id="inv-panel-history" class="inventory-panel" hidden>
+        <div class="inventory-card">
+          <h3>Stock Movement History</h3>
+          <div class="inventory-actions">
+            <button id="inventory-export-stock-btn" class="btn btn-outline" type="button">Export Stock CSV</button>
+            <button id="inventory-export-movements-btn" class="btn btn-outline" type="button">Export Movement CSV</button>
+            <button id="inventory-export-purchases-btn" class="btn btn-outline" type="button">Export Purchase CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Part</th><th>Movement</th><th>Quantity</th>
+                  <th>Technician</th><th>Assignment</th><th>Notes</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-movements-rows">
+                <tr><td colspan="7">No movements loaded.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </section>
 </main>
 
 <div id="site-footer"></div>
@@ -343,6 +527,5 @@
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script type="module" src="admin.js"></script>
-
 </body>
 </html>
