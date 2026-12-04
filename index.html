@@ -2,146 +2,75 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="SRA COMPANY — premium multi-brand home appliance repair, installation, maintenance and care services.">
-  <title>SRA COMPANY | Complete Appliance Care</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SRA COMPANY — professional multi-brand home appliance repair, installation, AMC and maintenance services.">
+<title>SRA COMPANY | Complete Appliance Care</title>
+<link rel="stylesheet" href="style.css">
 
-  <style>
-    .hero {
-      display:grid;
-      grid-template-columns:1fr 1fr;
-      align-items:center;
-      gap:45px;
-    }
-    .hero-visual {
-      min-height:430px;
-      position:relative;
-      border-radius:24px;
-      background:#e9eef3;
-      overflow:hidden;
-    }
-    .hero-photo {
-      position:absolute;
-      inset:0;
-      background:
-        linear-gradient(0deg,rgba(5,20,40,.10),transparent),
-        url("https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85")
-        center/cover;
-    }
-    .floating-card {
-      position:absolute;
-      left:18px;
-      bottom:20px;
-      background:white;
-      padding:17px 20px;
-      border-radius:14px;
-      box-shadow:0 10px 35px #0002;
-      display:flex;
-      align-items:center;
-      gap:12px;
-    }
-    .floating-card strong,.floating-card small {display:block}
-    .floating-card small {margin-top:4px;color:#667085}
-    .round-stamp {
-      position:absolute;
-      right:18px;
-      top:18px;
-      background:#fff;
-      color:#152d4a;
-      border-radius:50%;
-      width:85px;
-      height:85px;
-      display:grid;
-      place-content:center;
-      text-align:center;
-      font-weight:800;
-      box-shadow:0 5px 20px #0002;
-    }
-    .round-stamp small {font-size:9px;letter-spacing:1px}
-    .category-grid {
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:22px;
-      margin-top:35px;
-    }
-    .category-card {
-      background:white;
-      border:1px solid #e6eaf0;
-      border-radius:18px;
-      overflow:hidden;
-      transition:transform .25s,box-shadow .25s;
-    }
-    .category-card:hover {
-      transform:translateY(-5px);
-      box-shadow:0 15px 35px #152d4a16;
-    }
-    .category-card img {
-      display:block;
-      width:100%;
-      height:210px;
-      object-fit:cover;
-    }
-    .category-info {padding:20px}
-    .category-info h3 {margin:0 0 8px}
-    .category-info p {color:#667085;font-size:14px;line-height:1.6}
-    .category-info a {
-      display:inline-block;
-      margin-top:8px;
-      font-weight:700;
-      text-decoration:none;
-    }
-    .service-grid {
-      display:grid;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      gap:18px;
-      margin-top:30px;
-    }
-    .service-card {
-      padding:24px;
-      background:white;
-      border:1px solid #e6eaf0;
-      border-radius:16px;
-    }
-    .service-card .service-icon {
-      font-size:27px;
-      margin-bottom:12px;
-    }
-    .service-card h3 {margin:0 0 8px}
-    .service-card p {color:#667085;font-size:14px;line-height:1.6}
-    .premium-note {
-      text-align:center;
-      color:#667085;
-      font-size:13px;
-      margin-top:20px;
-    }
-    .brand-strip {
-      display:flex;
-      justify-content:center;
-      flex-wrap:wrap;
-      gap:14px;
-      margin-top:25px;
-    }
-    .brand-strip span {
-      border:1px solid #dfe5ec;
-      padding:10px 18px;
-      border-radius:30px;
-      font-weight:700;
-      color:#344054;
-      background:white;
-      font-size:13px;
-    }
-    @media(max-width:800px) {
-      .hero {grid-template-columns:1fr;gap:25px}
-      .hero-visual {min-height:300px}
-      .category-grid,.service-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-    }
-    @media(max-width:520px) {
-      .category-grid,.service-grid {grid-template-columns:1fr}
-      .category-card img {height:220px}
-    }
-  </style>
+<style>
+.hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:45px}
+.hero-visual{min-height:430px;position:relative;border-radius:24px;background:#e9eef3;overflow:hidden}
+.hero-photo{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,20,40,.15),transparent),url("https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85") center/cover}
+.floating-card{position:absolute;left:18px;bottom:20px;background:white;padding:17px 20px;border-radius:14px;box-shadow:0 10px 35px #0002;display:flex;align-items:center;gap:12px}
+.floating-card strong,.floating-card small{display:block}
+.floating-card small{margin-top:4px;color:#667085}
+.round-stamp{position:absolute;right:18px;top:18px;background:#fff;color:#152d4a;border-radius:50%;width:85px;height:85px;display:grid;place-content:center;text-align:center;font-weight:800;box-shadow:0 5px 20px #0002}
+.round-stamp small{font-size:9px;letter-spacing:1px}
+.category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:35px}
+.category-card{background:white;border:1px solid #e6eaf0;border-radius:18px;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.category-card:hover{transform:translateY(-5px);box-shadow:0 15px 35px #152d4a16}
+.category-card img{display:block;width:100%;height:210px;object-fit:cover}
+.category-info{padding:20px}
+.category-info h3{margin:0 0 8px}
+.category-info p{color:#667085;font-size:14px;line-height:1.6}
+.category-info a{display:inline-block;margin-top:8px;font-weight:700;text-decoration:none}
+.service-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:30px}
+.service-card{padding:24px;background:white;border:1px solid #e6eaf0;border-radius:16px}
+.service-card .service-icon{font-size:27px;margin-bottom:12px}
+.service-card h3{margin:0 0 8px}
+.service-card p{color:#667085;font-size:14px;line-height:1.6}
+
+/* AMC SALES SECTION */
+.amc-section{background:linear-gradient(135deg,#101d33,#173d70);color:#fff;border-radius:25px;padding:55px 35px;overflow:hidden}
+.amc-heading{max-width:760px;margin:0 auto 35px;text-align:center}
+.amc-heading .eyebrow{color:#a9caff}
+.amc-heading h2{font-size:clamp(29px,4vw,43px);line-height:1.2;margin:14px 0}
+.amc-heading p{color:#d0dced;line-height:1.8}
+.amc-benefits{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0}
+.amc-benefit{padding:21px;background:#ffffff12;border:1px solid #ffffff25;border-radius:15px}
+.amc-benefit strong{display:block;margin-bottom:8px}
+.amc-benefit p{color:#d0dced;font-size:13px;line-height:1.7;margin:0}
+.amc-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:35px}
+.amc-plan{position:relative;background:#fff;color:#14243a;border-radius:18px;padding:27px 22px;display:flex;flex-direction:column;box-shadow:0 10px 30px #0002}
+.amc-plan.featured{border:3px solid #8eb8ff;transform:translateY(-8px)}
+.amc-plan-tag{color:#155eef;font-size:11px;font-weight:800;letter-spacing:1.3px}
+.amc-plan h3{margin:13px 0 9px;font-size:24px}
+.amc-plan>p{color:#667085;font-size:13px;line-height:1.7;min-height:65px}
+.amc-plan ul{padding-left:19px;margin:12px 0 24px;color:#344054;font-size:13px;line-height:2;flex:1}
+.amc-plan .btn{display:block;text-align:center;text-decoration:none}
+.amc-feature-label{position:absolute;top:-14px;right:15px;background:#155eef;color:white;border-radius:30px;padding:7px 13px;font-size:10px;font-weight:800;letter-spacing:.5px}
+.amc-note{text-align:center;color:#d0dced;font-size:12px;line-height:1.8;margin-top:25px}
+.amc-bottom{text-align:center;margin-top:38px}
+.amc-bottom h3{font-size:24px;margin-bottom:10px}
+.amc-bottom p{color:#d0dced;margin-bottom:20px;line-height:1.7}
+.amc-bottom .btn{display:inline-block;text-decoration:none}
+.amc-mini-label{display:inline-block;background:#eaf2ff;color:#155eef;border-radius:20px;padding:6px 12px;font-size:11px;font-weight:800;margin-bottom:12px}
+.premium-note{text-align:center;color:#667085;font-size:13px;margin-top:20px}
+@media(max-width:800px){
+.hero{grid-template-columns:1fr;gap:25px}
+.hero-visual{min-height:300px}
+.category-grid,.service-grid,.amc-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
+.amc-benefits{grid-template-columns:1fr}
+.amc-plan.featured{transform:none}
+}
+@media(max-width:520px){
+.category-grid,.service-grid,.amc-plans{grid-template-columns:1fr}
+.category-card img{height:220px}
+.amc-section{padding:38px 17px}
+.amc-plan>p{min-height:0}
+}
+</style>
 </head>
 
 <body>
@@ -151,237 +80,278 @@
 
 <!-- HERO -->
 <section class="hero section">
-  <div class="hero-copy">
-    <span class="eyebrow">SRA COMPANY • COMPLETE APPLIANCE CARE</span>
-    <h1>Complete care.<br><em>For every appliance.</em></h1>
-    <p>
-      From AC and refrigerators to washing machines and water purifiers,
-      get dependable repair, installation and maintenance services
-      under one trusted name.
-    </p>
-    <div class="actions">
-      <a class="btn btn-primary" href="booking.html">Book a Service →</a>
-      <a class="btn btn-ghost" href="#products">Explore Products</a>
-    </div>
-    <div class="trust-row">
-      <span>✓ Professional support</span>
-      <span>✓ Transparent pricing</span>
-      <span>✓ Multiple appliance care</span>
-    </div>
-  </div>
+<div class="hero-copy">
+<span class="eyebrow">SRA COMPANY • COMPLETE APPLIANCE CARE</span>
+<h1>Complete care.<br><em>For every appliance.</em></h1>
+<p>From AC and refrigerators to washing machines and water purifiers, get dependable repair, installation and maintenance services under one trusted name.</p>
+<div class="actions">
+<a class="btn btn-primary" href="booking.html">Book a Service →</a>
+<a class="btn btn-ghost" href="#services">Explore Services</a>
+</div>
+<div class="trust-row">
+<span>✓ Professional support</span>
+<span>✓ Transparent pricing</span>
+<span>✓ Multiple appliance care</span>
+</div>
+</div>
 
-  <div class="hero-visual">
-    <div class="hero-photo"></div>
-    <div class="floating-card">
-      <span class="mini-icon">✦</span>
-      <div>
-        <strong>Complete Home Care</strong>
-        <small>One service partner for your appliances</small>
-      </div>
-    </div>
-    <div class="round-stamp">SRA<br><small>CARE</small></div>
-  </div>
+<div class="hero-visual">
+<div class="hero-photo"></div>
+<div class="floating-card">
+<span class="mini-icon">✦</span>
+<div>
+<strong>Complete Home Care</strong>
+<small>One service partner for your appliances</small>
+</div>
+</div>
+<div class="round-stamp">SRA<br><small>CARE</small></div>
+</div>
 </section>
 
-<!-- PRODUCT CATEGORIES -->
+<!-- APPLIANCE SERVICE CATEGORIES -->
 <section class="section section-soft" id="products">
-  <div class="section-heading">
-    <span class="eyebrow">OUR PRODUCT CATEGORIES</span>
-    <h2>One destination. Every appliance.</h2>
-    <p>Explore our appliance categories and get the service your product needs.</p>
-  </div>
+<div class="section-heading">
+<span class="eyebrow">OUR SERVICE CATEGORIES</span>
+<h2>One destination. Every appliance.</h2>
+<p>Professional service and maintenance support for your everyday home appliances.</p>
+</div>
 
-  <div class="category-grid">
+<div class="category-grid">
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1631545806609-7d7c8a5e6f7a?auto=format&fit=crop&w=900&q=85" alt="Modern split air conditioner" loading="lazy">
-      <div class="category-info">
-        <h3>Air Conditioners</h3>
-        <p>Split AC, Window AC, servicing, gas charging, installation and repair.</p>
-        <a href="booking.html?product=AC">Book AC Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85" alt="Air conditioning maintenance service" loading="lazy">
+<div class="category-info">
+<h3>Air Conditioners</h3>
+<p>AC repair, gas filling, installation, cleaning and regular servicing.</p>
+<a href="booking.html?product=AC">Book AC Service →</a>
+</div>
+</article>
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&w=900&q=85" alt="Modern refrigerator" loading="lazy">
-      <div class="category-info">
-        <h3>Refrigerator & Freezer</h3>
-        <p>Cooling problems, compressor support, gas charging and parts replacement.</p>
-        <a href="booking.html?product=Refrigerator">Book Refrigerator Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?auto=format&fit=crop&w=900&q=85" alt="Refrigerator service" loading="lazy">
+<div class="category-info">
+<h3>Refrigerator & Freezer</h3>
+<p>Cooling problems, gas charging, inspection and parts replacement.</p>
+<a href="booking.html?product=Refrigerator">Book Refrigerator Service →</a>
+</div>
+</article>
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85" alt="Modern washing machine" loading="lazy">
-      <div class="category-info">
-        <h3>Washing Machines</h3>
-        <p>Front load, top load and semi-automatic machine repair and maintenance.</p>
-        <a href="booking.html?product=Washing%20Machine">Book Washing Machine Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?auto=format&fit=crop&w=900&q=85" alt="Washing machine service" loading="lazy">
+<div class="category-info">
+<h3>Washing Machines</h3>
+<p>Front load, top load and semi-automatic machine repair and maintenance.</p>
+<a href="booking.html?product=Washing%20Machine">Book Washing Machine Service →</a>
+</div>
+</article>
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85" alt="Air cooling and appliance equipment" loading="lazy">
-      <div class="category-info">
-        <h3>Air Coolers</h3>
-        <p>Motor, pump, cooling pad, water leakage and seasonal servicing.</p>
-        <a href="booking.html?product=Air%20Cooler">Book Cooler Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1581578731548-c64695cc6952?auto=format&fit=crop&w=900&q=85" alt="Home appliance maintenance" loading="lazy">
+<div class="category-info">
+<h3>Air Coolers</h3>
+<p>Motor, pump, cooling pad, water leakage repair and seasonal servicing.</p>
+<a href="booking.html?product=Air%20Cooler">Book Cooler Service →</a>
+</div>
+</article>
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=900&q=85" alt="Water purifier appliance" loading="lazy">
-      <div class="category-info">
-        <h3>Water Purifier & RO</h3>
-        <p>Filter replacement, membrane service, installation and purifier maintenance.</p>
-        <a href="booking.html?product=Water%20Purifier">Book RO Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1564419320461-6870880221ad?auto=format&fit=crop&w=900&q=85" alt="Water purifier service" loading="lazy">
+<div class="category-info">
+<h3>Water Purifier & RO</h3>
+<p>Filter and membrane replacement, installation and purifier maintenance.</p>
+<a href="booking.html?product=Water%20Purifier">Book RO Service →</a>
+</div>
+</article>
 
-    <article class="category-card">
-      <img src="https://images.unsplash.com/photo-1585659722983-3a675dabf23d?auto=format&fit=crop&w=900&q=85" alt="Microwave and home electronics" loading="lazy">
-      <div class="category-info">
-        <h3>Other Electronics</h3>
-        <p>Microwave, geyser, television and selected home electronic appliances.</p>
-        <a href="booking.html?product=Other%20Electronics">Request Service →</a>
-      </div>
-    </article>
+<article class="category-card">
+<img src="https://images.unsplash.com/photo-1585659722983-3a675dabf23d?auto=format&fit=crop&w=900&q=85" alt="Home electronic appliance service" loading="lazy">
+<div class="category-info">
+<h3>Other Electronics</h3>
+<p>Microwave, geyser, television and selected home electronic appliances.</p>
+<a href="booking.html?product=Other%20Electronics">Request Service →</a>
+</div>
+</article>
 
-  </div>
+</div>
 </section>
 
 <!-- SERVICES -->
-<section class="section">
-  <div class="section-heading">
-    <span class="eyebrow">WHAT WE DO</span>
-    <h2>Complete appliance solutions.</h2>
-    <p>From a small repair to complete annual maintenance, our team is ready to help.</p>
-  </div>
+<section class="section" id="services">
+<div class="section-heading">
+<span class="eyebrow">WHAT WE DO</span>
+<h2>Complete appliance solutions.</h2>
+<p>From a small repair to complete annual maintenance, our team is ready to help.</p>
+</div>
 
-  <div class="service-grid">
-    <article class="service-card">
-      <div class="service-icon">⚙</div>
-      <h3>Repair & Breakdown</h3>
-      <p>Diagnosis and repair support for appliance faults and breakdowns.</p>
-    </article>
-
-    <article class="service-card">
-      <div class="service-icon">❄</div>
-      <h3>Gas Filling & Cooling</h3>
-      <p>Applicable AC and refrigerator gas leakage inspection and gas charging.</p>
-    </article>
-
-    <article class="service-card">
-      <div class="service-icon">🔧</div>
-      <h3>Parts Replacement</h3>
-      <p>Replacement of compatible spare parts after inspection and approval.</p>
-    </article>
-
-    <article class="service-card">
-      <div class="service-icon">⌂</div>
-      <h3>Installation</h3>
-      <p>New appliance installation, shifting and uninstallation support.</p>
-    </article>
-
-    <article class="service-card">
-      <div class="service-icon">✧</div>
-      <h3>Regular Servicing</h3>
-      <p>Routine cleaning, inspection and preventive maintenance.</p>
-    </article>
-
-    <article class="service-card">
-      <div class="service-icon">♡</div>
-      <h3>AMC & Protection Plans</h3>
-      <p>Explore annual maintenance and eligible appliance protection options.</p>
-    </article>
-  </div>
+<div class="service-grid">
+<article class="service-card">
+<div class="service-icon">⚙</div>
+<h3>Repair & Breakdown</h3>
+<p>Diagnosis and repair support for appliance faults and breakdowns.</p>
+</article>
+<article class="service-card">
+<div class="service-icon">❄</div>
+<h3>Gas Filling & Cooling</h3>
+<p>Applicable AC and refrigerator gas leakage inspection and gas charging.</p>
+</article>
+<article class="service-card">
+<div class="service-icon">🔧</div>
+<h3>Parts Replacement</h3>
+<p>Compatible spare parts replacement after inspection and customer approval.</p>
+</article>
+<article class="service-card">
+<div class="service-icon">⌂</div>
+<h3>Installation</h3>
+<p>New appliance installation, shifting and uninstallation support.</p>
+</article>
+<article class="service-card">
+<div class="service-icon">✧</div>
+<h3>Regular Servicing</h3>
+<p>Routine cleaning, inspection and preventive maintenance.</p>
+</article>
+<article class="service-card">
+<div class="service-icon">♡</div>
+<h3>Annual Maintenance</h3>
+<p>Choose a suitable AMC membership for eligible appliances and planned care.</p>
+</article>
+</div>
 </section>
 
 <!-- WHY SRA -->
 <section class="section section-soft">
-  <div class="section-heading">
-    <span class="eyebrow">THE SRA PROMISE</span>
-    <h2>Service built around your convenience.</h2>
-    <p>We aim to make appliance care simple, professional and transparent.</p>
-  </div>
-
-  <div class="feature-grid">
-    <article class="feature-card">
-      <div class="feature-icon">✓</div>
-      <h3>Multiple Products</h3>
-      <p>One place to request service for different home appliances.</p>
-    </article>
-
-    <article class="feature-card">
-      <div class="feature-icon">₹</div>
-      <h3>Clear Estimates</h3>
-      <p>Know the estimated service charges before approving additional work.</p>
-    </article>
-
-    <article class="feature-card">
-      <div class="feature-icon">⚙</div>
-      <h3>Service Support</h3>
-      <p>Get assistance for repairs, routine maintenance and installation.</p>
-    </article>
-
-    <article class="feature-card">
-      <div class="feature-icon">♡</div>
-      <h3>Customer First</h3>
-      <p>We focus on a helpful and dependable customer experience.</p>
-    </article>
-  </div>
+<div class="section-heading">
+<span class="eyebrow">THE SRA PROMISE</span>
+<h2>Service built around your convenience.</h2>
+<p>We aim to make appliance care simple, professional and transparent.</p>
+</div>
+<div class="feature-grid">
+<article class="feature-card">
+<div class="feature-icon">✓</div>
+<h3>Multiple Products</h3>
+<p>One place to request service for different home appliances.</p>
+</article>
+<article class="feature-card">
+<div class="feature-icon">₹</div>
+<h3>Clear Estimates</h3>
+<p>Know the estimated service charges before approving additional work.</p>
+</article>
+<article class="feature-card">
+<div class="feature-icon">⚙</div>
+<h3>Service Support</h3>
+<p>Get assistance for repairs, routine maintenance and installation.</p>
+</article>
+<article class="feature-card">
+<div class="feature-icon">♡</div>
+<h3>Customer First</h3>
+<p>We focus on a helpful and dependable customer experience.</p>
+</article>
+</div>
 </section>
 
-<!-- AMC / PROTECTION -->
-<section class="section split-section">
-  <div class="split-image image-kitchen"></div>
+<!-- PREMIUM AMC SALES SECTION -->
+<section class="section" id="amc">
+<div class="amc-section">
 
-  <div class="split-copy">
-    <span class="eyebrow">LONG-TERM APPLIANCE CARE</span>
-    <h2>Protect your appliances.<br>Plan your maintenance.</h2>
-    <p>
-      Choose an annual maintenance plan for eligible appliances.
-      Get scheduled servicing and support according to the selected plan's
-      terms and coverage.
-    </p>
+<div class="amc-heading">
+<span class="eyebrow">SRA ANNUAL MAINTENANCE MEMBERSHIP</span>
+<h2>Don't wait for a breakdown.<br>Choose year-round appliance care.</h2>
+<p>Your appliances work every day. Give them the attention they deserve with an SRA Annual Maintenance Contract. Choose a membership that matches your appliance care needs and enjoy planned maintenance with convenient service support.</p>
+</div>
 
-    <ul class="check-list">
-      <li>Scheduled maintenance options</li>
-      <li>Service support for eligible appliances</li>
-      <li>Clear plan terms and exclusions</li>
-    </ul>
+<div class="amc-benefits">
+<div class="amc-benefit">
+<strong>✦ Planned Maintenance</strong>
+<p>Schedule preventive maintenance for eligible appliances according to your membership.</p>
+</div>
+<div class="amc-benefit">
+<strong>⚙ Convenient Service Support</strong>
+<p>Get a dedicated way to request assistance for appliances covered by your plan.</p>
+</div>
+<div class="amc-benefit">
+<strong>♡ Greater Peace of Mind</strong>
+<p>Understand your membership benefits, exclusions and applicable charges in advance.</p>
+</div>
+</div>
 
-    <a class="text-link" href="booking.html?service=AMC">Enquire About AMC →</a>
-  </div>
+<div class="amc-plans">
+
+<article class="amc-plan">
+<span class="amc-plan-tag">ESSENTIAL MEMBERSHIP</span>
+<h3>SRA Essential</h3>
+<p>Smart basic maintenance for customers who want to keep their appliances in good condition.</p>
+<ul>
+<li>Scheduled maintenance options</li>
+<li>Preventive inspection as per plan</li>
+<li>Basic service request support</li>
+<li>Appliance-specific care options</li>
+<li>Transparent plan conditions</li>
+</ul>
+<a class="btn btn-outline" href="booking.html?service=AMC&plan=Essential">Enquire Now →</a>
+</article>
+
+<article class="amc-plan featured">
+<span class="amc-feature-label">POPULAR CHOICE</span>
+<span class="amc-plan-tag">ENHANCED MEMBERSHIP</span>
+<h3>SRA Smart Care</h3>
+<p>For customers who want added convenience and enhanced maintenance support.</p>
+<ul>
+<li>Essential membership benefits</li>
+<li>Priority service request handling</li>
+<li>Additional maintenance options</li>
+<li>Eligible appliance support</li>
+<li>Plan-specific service benefits</li>
+</ul>
+<a class="btn btn-primary" href="booking.html?service=AMC&plan=Smart%20Care">Choose Smart Care →</a>
+</article>
+
+<article class="amc-plan">
+<span class="amc-plan-tag">COMPLETE MEMBERSHIP</span>
+<h3>SRA Complete Care</h3>
+<p>A more comprehensive maintenance option for customers who want extended care.</p>
+<ul>
+<li>Smart Care membership benefits</li>
+<li>Enhanced maintenance options</li>
+<li>Eligible repair benefits as specified</li>
+<li>Parts benefits if included in plan</li>
+<li>Detailed membership terms</li>
+</ul>
+<a class="btn btn-outline" href="booking.html?service=AMC&plan=Complete%20Care">Enquire Now →</a>
+</article>
+
+</div>
+
+<p class="amc-note">
+Membership availability, appliance eligibility, service visits, repair benefits,
+spare parts, exclusions and charges depend on the selected plan and written terms.
+All applicable benefits and charges will be explained before enrolment.
+</p>
+
+<div class="amc-bottom">
+<h3>Give your appliances the care they deserve.</h3>
+<p>Tell us which appliance you want to cover. Our team will help you understand the suitable AMC membership and its price.</p>
+<a class="btn btn-white" href="booking.html?service=AMC">Get Your AMC Quote →</a>
+</div>
+
+</div>
 </section>
 
 <!-- BOOKING CTA -->
 <section class="cta-band">
-  <div>
-    <span class="eyebrow light">NEED APPLIANCE SERVICE?</span>
-    <h2>Let's get your appliance working again.</h2>
-    <p>Submit your request and our team will contact you.</p>
-  </div>
-  <a class="btn btn-white" href="booking.html">Book a Service →</a>
+<div>
+<span class="eyebrow light">NEED APPLIANCE SERVICE?</span>
+<h2>Let's get your appliance working again.</h2>
+<p>Submit your request and our team will contact you.</p>
+</div>
+<a class="btn btn-white" href="booking.html">Book a Service →</a>
 </section>
 
-<!-- BRAND NOTE -->
+<!-- MULTI BRAND SERVICE NOTE -->
 <section class="section">
-  <div class="section-heading">
-    <span class="eyebrow">MULTI-BRAND SERVICE</span>
-    <h2>Support for multiple appliance brands.</h2>
-    <p>We provide independent service assistance for compatible products across different brands. Brand authorization is not implied.</p>
-    <div class="brand-strip">
-      <span>LG</span>
-      <span>Samsung</span>
-      <span>Godrej</span>
-      <span>Whirlpool</span>
-      <span>Haier</span>
-      <span>Voltas</span>
-      <span>IFB</span>
-      <span>Other Brands</span>
-    </div>
-  </div>
+<div class="section-heading">
+<span class="eyebrow">MULTI-BRAND SERVICE</span>
+<h2>Care for appliances across multiple brands.</h2>
+<p>SRA COMPANY provides independent service assistance for compatible appliances from different brands. Brand authorization or official affiliation is not implied.</p>
+</div>
 </section>
 
 </main>
