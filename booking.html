@@ -1,1 +1,165 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Book a Connection | SRA COMPANY</title><link rel="stylesheet" href="style.css"></head><body><div id="site-header"></div><main><section class="page-hero compact"><span class="eyebrow">NEW CONNECTION</span><h1>Let's bring SRA<br><em>to your home.</em></h1><p>Fill in your details. Our team will contact you to confirm availability and next steps.</p></section><section class="section form-section"><form id="booking-form" class="form-card"><div class="form-grid"><label>Full name<input name="full_name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label><label>Mobile number<input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number"></label><label>Email (optional)<input name="email" type="email" maxlength="150" placeholder="you@example.com"></label><label>Select plan<select name="plan" required><option value="">Choose a plan</option><option>Basic</option><option>Premium</option><option>Royal</option></select></label><label class="full">Full installation address<textarea name="address" required maxlength="500" rows="3" placeholder="House/Flat, street, area, city, PIN code"></textarea></label><label>Preferred contact time<select name="contact_time"><option>Anytime</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></label></div><label class="consent"><input type="checkbox" required> I agree that SRA COMPANY may contact me about this connection request.</label><button class="btn btn-primary" type="submit">Submit Connection Request →</button><p class="form-note" id="booking-status" role="status">Your request is not confirmed until our team contacts you.</p></form></section></main><div id="site-footer"></div><script src="config.js"></script><script src="common.js"></script><script type="module" src="forms.js"></script><script>const p=new URLSearchParams(location.search).get('plan');if(p){const s=document.querySelector('[name=plan]');if(s)s.value=p;}</script></body></html>
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Book appliance repair, servicing, installation and AMC with SRA COMPANY.">
+<title>Book a Service | SRA COMPANY</title>
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+<div id="site-header"></div>
+
+<main>
+<section class="page-hero compact">
+  <span class="eyebrow">SRA COMPANY SERVICE BOOKING</span>
+  <h1>How can we<br><em>help you today?</em></h1>
+  <p>Book appliance repair, maintenance, installation or an annual maintenance plan. Our team will contact you to confirm your request.</p>
+</section>
+
+<section class="section form-section">
+<form id="booking-form" class="form-card">
+
+  <div class="section-heading">
+    <span class="eyebrow">SERVICE REQUEST FORM</span>
+    <h2>Tell us what you need.</h2>
+    <p>Enter your details so our team can assist you.</p>
+  </div>
+
+  <div class="form-grid">
+
+    <label>Full name
+      <input name="full_name" required maxlength="100" autocomplete="name" placeholder="Your full name">
+    </label>
+
+    <label>Mobile number
+      <input name="phone" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10-digit mobile number">
+    </label>
+
+    <label>Email (optional)
+      <input name="email" type="email" maxlength="150" placeholder="you@example.com">
+    </label>
+
+    <label>Required service
+      <select name="service_type" required>
+        <option value="">Select a service</option>
+        <option value="Breakdown Repair">Breakdown / Repair</option>
+        <option value="Regular Servicing">Regular Servicing</option>
+        <option value="Installation">Installation</option>
+        <option value="Uninstallation">Uninstallation</option>
+        <option value="Gas Filling">Gas Filling / Gas Charging</option>
+        <option value="Parts Replacement">Spare Parts Replacement</option>
+        <option value="AMC Membership">Annual Maintenance Contract (AMC)</option>
+        <option value="Other Service">Other Service</option>
+      </select>
+    </label>
+
+    <label>Appliance category
+      <select name="appliance" required>
+        <option value="">Select appliance</option>
+        <option>Air Conditioner</option>
+        <option>Refrigerator / Freezer</option>
+        <option>Washing Machine</option>
+        <option>Air Cooler</option>
+        <option>Water Purifier / RO</option>
+        <option>Microwave</option>
+        <option>Geyser</option>
+        <option>Television</option>
+        <option>Other Electronics</option>
+      </select>
+    </label>
+
+    <label>Brand and model (optional)
+      <input name="brand_model" maxlength="150" placeholder="Example: LG, Samsung, Voltas...">
+    </label>
+
+    <label>AMC plan (if applicable)
+      <select name="plan">
+        <option value="">Not applicable</option>
+        <option value="Essential">SRA Essential</option>
+        <option value="Smart Care">SRA Smart Care</option>
+        <option value="Complete Care">SRA Complete Care</option>
+      </select>
+    </label>
+
+    <label>Preferred service date (optional)
+      <input name="preferred_date" type="date">
+    </label>
+
+    <label>Preferred contact time
+      <select name="contact_time">
+        <option value="Anytime">Anytime</option>
+        <option value="Morning">Morning</option>
+        <option value="Afternoon">Afternoon</option>
+        <option value="Evening">Evening</option>
+      </select>
+    </label>
+
+    <label class="full">Describe the problem / service required
+      <textarea name="description" required maxlength="1500" rows="4" placeholder="Please describe the appliance problem or service you need..."></textarea>
+    </label>
+
+    <label class="full">Complete service address
+      <textarea name="address" required maxlength="500" rows="3" autocomplete="street-address" placeholder="House/Flat, street, area, city, PIN code"></textarea>
+    </label>
+
+  </div>
+
+  <label class="consent">
+    <input type="checkbox" required>
+    I agree that SRA COMPANY may contact me regarding this service request.
+  </label>
+
+  <button class="btn btn-primary" type="submit">Submit Service Request →</button>
+
+  <p class="form-note" id="booking-status" role="status">
+    Your service request is not confirmed until our team contacts you.
+  </p>
+
+</form>
+</section>
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script type="module" src="forms.js"></script>
+
+<script>
+const params = new URLSearchParams(location.search);
+
+const service = params.get("service");
+const plan = params.get("plan");
+const product = params.get("product");
+
+const serviceSelect = document.querySelector('[name="service_type"]');
+const planSelect = document.querySelector('[name="plan"]');
+const applianceSelect = document.querySelector('[name="appliance"]');
+
+if (service && serviceSelect) {
+  serviceSelect.value = service === "AMC" ? "AMC Membership" : service;
+}
+
+if (plan && planSelect) {
+  planSelect.value = plan;
+}
+
+if (product && applianceSelect) {
+  const productMap = {
+    "AC": "Air Conditioner",
+    "Refrigerator": "Refrigerator / Freezer",
+    "Washing Machine": "Washing Machine",
+    "Air Cooler": "Air Cooler",
+    "Water Purifier": "Water Purifier / RO",
+    "Other Electronics": "Other Electronics"
+  };
+
+  applianceSelect.value = productMap[product] || "";
+}
+</script>
+
+</body>
+</html>
