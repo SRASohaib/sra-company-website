@@ -1758,11 +1758,13 @@ async function refreshAll() {
     note("Refreshing Admin records...");
 
     await Promise.all([
-      loadComplaints(),
-      loadRequests(),
-      loadTechnicians(),
-      loadAssignments()
-    ]);
+  loadComplaints(),
+  loadRequests(),
+  loadTechnicians(),
+  loadAssignments(),
+  loadAdminReportsAndDocuments()
+]);
+   
 
     await loadInventory();
 
