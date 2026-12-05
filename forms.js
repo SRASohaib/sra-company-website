@@ -44,12 +44,30 @@ async function submitForm(formId, table, statusId, payloadBuilder, successText) 
         throw new Error("Database is not connected. Please contact SRA COMPANY at 8539013399.");
       }
 
-      const { error } = await db.from(table).insert(payload);
+      const { data: callNumber, error } = await db.rpc(
+  "register_sra_complaint",
+  {
+    p_customer_name: payload.customer_name,
+    p_phone: payload.phone,
+    p_address: payload.address,
+    p_issue_type: payload.issue_type,
+    p_description: payload.description
+  }
+);
 
-      if (error) throw error;
+if (error) throw error;
 
-      form.reset();
-      status(statusId, successText, "success");
+if (!callNumber) {
+  throw new Error("Complaint registered, but Call ID could not be received. Please contact SRA COMPANY.");
+}
+
+form.reset();
+
+status(
+  statusId,
+  `${successText} Your Call ID is: ${callNumber}`,
+  "success"
+);
 
     } catch (err) {
       console.error(err);
