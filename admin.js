@@ -498,6 +498,7 @@ function applyDashboardFilter(filter) {
    COMPLAINTS
 ===================================================== */
 
+
 function renderComplaints() {
   const body = $("complaint-rows");
   if (!body) return;
@@ -531,16 +532,116 @@ function renderComplaints() {
 
     const status = normalizeStatus(latest?.status);
     const closed = normalizeStatus(item.status) === "closed";
-
     const activeTechnicians = technicians.filter(t => t.is_active);
-
     const history = getAssignmentHistory(item.id);
+
+    const report = latest
+      ? technicianReports.find(r =>
+          r.assignment_id === latest.id
+        )
+      : null;
+
+    const reportData = report?.report_data || {};
+    const documents = latest
+      ? serviceDocuments.filter(file =>
+          file.assignment_id === latest.id
+        )
+      : [];
+
+    const canVerify = !!latest &&
+      ["submitted", "pending_verification"].includes(status) &&
+      normalizeStatus(report?.status) === "pending_verification";
+
+    const reportHTML = report ? `
+      <details class="sra-report-details" style="margin-top:12px;">
+        <summary><strong>Technician Work Report — ${safe(report.status)}</strong></summary>
+        <div style="padding:10px;border:1px solid #ddd;border-radius:8px;margin-top:8px;">
+          <p><strong>Work Performed:</strong><br>
+            ${safe(reportData.work_performed || "—")}
+          </p>
+          <p><strong>Service Result:</strong>
+            ${safe(reportData.service_result || "—")}
+          </p>
+          <p><strong>Parts Used:</strong><br>
+            ${safe(reportData.parts_used || "—")}
+          </p>
+          <p><strong>Labour Charge:</strong>
+            ${money(reportData.labour_charge)}
+          </p>
+          <p><strong>Parts Charge:</strong>
+            ${money(reportData.parts_charge)}
+          </p>
+          <p><strong>Total Charge:</strong>
+            ${money(reportData.total_charge)}
+          </p>
+          <p><strong>Payment Status:</strong>
+            ${safe(reportData.payment_status || "—")}
+          </p>
+          <p><strong>Payment Amount:</strong>
+            ${money(reportData.payment_amount)}
+          </p>
+          <p><strong>Customer Remarks:</strong><br>
+            ${safe(reportData.customer_remarks || "—")}
+          </p>
+          <p><strong>Submitted By:</strong>
+            ${safe(reportData.submitted_by_employee || "—")}
+          </p>
+          <p><strong>Report Date:</strong>
+            ${safe(formatDate(reportData.report_created_at || report.created_at))}
+          </p>
+          ${report.admin_notes ? `
+            <p><strong>Admin Notes:</strong><br>
+              ${safe(report.admin_notes)}
+            </p>
+          ` : ""}
+        </div>
+      </details>
+    ` : "";
+
+    const documentsHTML = documents.length ? `
+      <div style="margin-top:10px;">
+        <strong>Uploaded Photos / Documents:</strong>
+        ${documents.map(file => `
+          <div style="margin:6px 0;">
+            ${file.signed_url
+              ? `<a href="${safe(file.signed_url)}" target="_blank" rel="noopener noreferrer">${safe(file.file_name || "Open document")}</a>`
+              : safe(file.file_name || "Document link unavailable")}
+            <small> (${safe(file.category || "File")})</small>
+          </div>
+        `).join("")}
+      </div>
+    ` : (report ? "<p>No documents uploaded.</p>" : "");
 
     let actionHTML = "";
 
     if (closed) {
       actionHTML = '<span class="status-pill">Complaint Closed</span>';
     } else {
+      const assignmentControls = canVerify ? `
+        <p><strong>Reassignment locked:</strong> Report submitted for Admin verification.</p>
+      ` : `
+        <label for="assign-technician-${safe(item.id)}">Assign / Reassign</label>
+        <select id="assign-technician-${safe(item.id)}">
+          <option value="">Select technician</option>
+          ${activeTechnicians.map(t => `
+            <option value="${safe(t.id)}"
+              ${latest?.technician_id === t.id ? "selected" : ""}>
+              ${safe(t.employee_id)} — ${safe(t.full_name)}
+            </option>
+          `).join("")}
+        </select>
+
+        <textarea
+          id="assign-instructions-${safe(item.id)}"
+          placeholder="Instructions for technician"
+          rows="2"
+        ></textarea>
+
+        <button type="button" data-assign="${safe(item.id)}">
+          ${latest ? "Reassign Technician" : "Assign Technician"}
+        </button>
+      `;
+
       actionHTML = `
         <div class="sra-assignment-box">
           <strong>Technician:</strong>
@@ -550,32 +651,16 @@ function renderComplaints() {
           ${safe(getAssignmentStatusLabel(latest?.status))}
           <br><br>
 
-          <label for="assign-technician-${safe(item.id)}">Assign / Reassign</label>
-          <select id="assign-technician-${safe(item.id)}">
-            <option value="">Select technician</option>
-            ${activeTechnicians.map(t => `
-              <option value="${safe(t.id)}"
-                ${latest?.technician_id === t.id ? "selected" : ""}>
-                ${safe(t.employee_id)} — ${safe(t.full_name)}
-              </option>
-            `).join("")}
-          </select>
+          ${assignmentControls}
 
-          <textarea
-            id="assign-instructions-${safe(item.id)}"
-            placeholder="Instructions for technician"
-            rows="2"
-          ></textarea>
-
-          <button type="button" data-assign="${safe(item.id)}">
-            ${latest ? "Reassign Technician" : "Assign Technician"}
-          </button>
-
-          ${status === "pending_verification" ? `
+          ${canVerify ? `
             <button type="button" data-final-close="${safe(latest.id)}">
               Verify & Final Close
             </button>
           ` : ""}
+
+          ${reportHTML}
+          ${documentsHTML}
 
           ${history.length ? `
             <details>
@@ -608,6 +693,8 @@ function renderComplaints() {
     `;
   }).join("");
 }
+
+
 
 async function loadComplaints() {
   const { data, error } = await db
@@ -695,11 +782,47 @@ async function closeComplaint(assignmentId) {
 
   const assignment = assignments.find(item => item.id === assignmentId);
 
-  if (!assignment ||
-      normalizeStatus(assignment.status) !== "pending_verification") {
-    note("Complaint can only be closed after technician report is submitted for verification.", true);
+  const report = technicianReports.find(item =>
+    item.assignment_id === assignmentId
+  );
+
+  if (
+    !assignment ||
+    !["submitted", "pending_verification"].includes(
+      normalizeStatus(assignment.status)
+    ) ||
+    normalizeStatus(report?.status) !== "pending_verification"
+  ) {
+    note("Technician report is not ready for Admin verification.", true);
     return;
   }
+
+  const adminNotes = prompt("Enter Admin verification notes (optional):");
+  if (adminNotes === null) return;
+
+  if (!confirm("Confirm final verification and close this complaint?")) return;
+
+  note("Verifying report and closing complaint...");
+
+  const { data, error } = await db.rpc("sra_admin_close_assignment", {
+    p_assignment_id: assignmentId,
+    p_admin_notes: adminNotes.trim() || null
+  });
+
+  if (error) {
+    note("Could not close complaint: " + error.message, true);
+    return;
+  }
+
+  if (data !== true) {
+    note("Database did not confirm complaint closure.", true);
+    return;
+  }
+
+  await refreshAll();
+  note("Complaint verified and closed successfully.");
+}
+
 
   const adminNotes = prompt("Enter Admin verification notes (optional):");
   if (adminNotes === null) return;
