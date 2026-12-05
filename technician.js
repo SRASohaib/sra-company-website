@@ -637,11 +637,11 @@ return `
   <details class="tech-assignment"
     style="margin-bottom:12px;padding:14px;border:1px solid #ddd;border-radius:12px;">
 
-    <summary style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;">
+        <summary style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;">
       <span style="min-width:0;overflow-wrap:anywhere;">
         <strong>${safe(customer)}</strong>
         <br>
-        <small>Call ID: ${safe(assignment.id.slice(0, 8).toUpperCase())}</small>
+        <small>Call ID: ${safe(complaint.call_number || "Generating...")}</small>
       </span>
       <strong style="font-size:25px;flex-shrink:0;">＋</strong>
     </summary>
@@ -649,8 +649,12 @@ return `
     <div style="margin-top:16px;">
       <h3>${safe(appliance || "Service Complaint")}</h3>
 
-      <p><strong>Full Call ID:</strong> ${safe(assignment.id)}</p>
-      <p><strong>Complaint ID:</strong> ${safe(assignment.complaint_id)}</p>
+      <p><strong>Call ID:</strong> ${safe(complaint.call_number || "Generating...")}</p>
+      <p><strong>Customer:</strong> ${safe(customer)}</p>
+      <p><strong>Phone:</strong> ${safe(phone)}</p>
+      <p><strong>Address:</strong> ${safe(address)}</p>
+      <p><strong>Problem:</strong> ${safe(description)}</p>
+      <p><strong>Status:</strong> ${safe(status)}</p>
       <p><strong>Customer:</strong> ${safe(customer)}</p>
       <p><strong>Phone:</strong> ${safe(phone)}</p>
       <p><strong>Address:</strong> ${safe(address)}</p>
