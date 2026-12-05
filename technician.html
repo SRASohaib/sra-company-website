@@ -1,1 +1,202 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technician Portal | SRA COMPANY</title>
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .tech-portal {
+      max-width: 950px;
+      margin: 35px auto;
+      padding: 20px;
+    }
+
+    .tech-heading {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .tech-heading h1 {
+      margin-bottom: 8px;
+    }
+
+    .tech-login-card,
+    .tech-dashboard-card {
+      max-width: 520px;
+      margin: 20px auto;
+      padding: 25px;
+      border: 1px solid rgba(128,128,128,.35);
+      border-radius: 14px;
+      background: var(--card, transparent);
+    }
+
+    .tech-login-card label {
+      display: block;
+      margin: 15px 0;
+    }
+
+    .tech-login-card input {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      margin-top: 7px;
+      padding: 12px;
+    }
+
+    .tech-login-card button,
+    .tech-dashboard-card button {
+      margin-top: 12px;
+    }
+
+    .tech-message {
+      min-height: 22px;
+      margin-top: 12px;
+    }
+
+    .tech-assignment {
+      border: 1px solid rgba(128,128,128,.35);
+      border-radius: 12px;
+      padding: 17px;
+      margin: 16px 0;
+    }
+
+    .tech-assignment h3 {
+      margin-top: 0;
+    }
+
+    .tech-assignment p {
+      overflow-wrap: anywhere;
+    }
+
+    .tech-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body class="admin-body">
+
+  <div id="site-header"></div>
+
+  <main class="tech-portal">
+
+    <header class="tech-heading">
+      <span class="eyebrow">RESTRICTED ACCESS</span>
+      <h1>Technician <em>Portal</em></h1>
+      <p> SRA COMPANY Service Management </p>
+    </header>
+
+    <!-- TECHNICIAN LOGIN -->
+    <section id="technician-login" class="tech-login-card">
+      <h2>Technician Sign In</h2>
+      <p class="muted">
+        Login using your Employee ID and password.
+      </p>
+
+      <form id="technician-login-form">
+
+        <label>
+          Employee ID
+          <input
+            type="text"
+            name="employee_id"
+            placeholder="Example: SRA-TECH-01"
+            autocomplete="username"
+            required
+          >
+        </label>
+
+        <label>
+          Password
+          <input
+            type="password"
+            name="password"
+            autocomplete="current-password"
+            required
+          >
+        </label>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          id="technician-login-button"
+        >
+          Sign In
+        </button>
+
+        <p
+          id="technician-login-status"
+          class="tech-message"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+      </form>
+    </section>
+
+    <!-- TECHNICIAN DASHBOARD -->
+    <section id="technician-dashboard" hidden>
+
+      <div class="tech-topbar">
+        <div>
+          <h2 id="technician-welcome">Welcome</h2>
+          <p class="muted">Your assigned service complaints</p>
+        </div>
+
+        <div>
+          <button
+            type="button"
+            class="btn btn-outline"
+            id="technician-refresh"
+          >
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-ghost"
+            id="technician-logout"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      <div id="technician-status" class="notice" role="status"></div>
+
+      <div class="tech-dashboard-card">
+        <h3>My Assignments</h3>
+        <p class="muted">
+          Only complaints assigned to your technician account will appear here.
+        </p>
+
+        <div id="technician-assignment-list">
+          <p>Loading your assignments...</p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="config.js"></script>
+  <script src="common.js"></script>
+  <script type="module" src="technician.js"></script>
+
+</body>
+</html>
+
