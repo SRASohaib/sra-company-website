@@ -9,6 +9,280 @@
   <meta name="google-site-verification" content="lgO_Q9LEtR9VNIKLEwdOQctp1H8Dcme9A7iMF7NTNVk" />
 <link rel="stylesheet" href="style.css">
 
+
+/* SRA HOME PAGE - PROFESSIONAL REDESIGN */
+body {
+  background: #f4f8fb;
+  color: #142b40;
+}
+
+main {
+  overflow: hidden;
+}
+
+.hero {
+  padding-top: 55px;
+  padding-bottom: 55px;
+  gap: 38px;
+}
+
+.hero-copy h1 {
+  color: #102c43;
+  font-size: clamp(36px, 5vw, 58px);
+  line-height: 1.12;
+  letter-spacing: -1.5px;
+  margin: 18px 0;
+}
+
+.hero-copy h1 em {
+  color: #087f8c;
+  font-style: normal;
+}
+
+.hero-copy > p {
+  color: #526879;
+  font-size: 16px;
+  line-height: 1.85;
+  max-width: 590px;
+}
+
+.hero-visual {
+  min-height: 450px;
+  border-radius: 28px;
+  box-shadow: 0 22px 55px #12334b25;
+}
+
+.floating-card {
+  border: 1px solid #e5edf2;
+  box-shadow: 0 12px 35px #102c4325;
+}
+
+.round-stamp {
+  color: white;
+  background: #087f8c;
+  border: 5px solid #ffffffcc;
+}
+
+.section {
+  padding-top: 65px;
+  padding-bottom: 65px;
+}
+
+.section-soft {
+  background: #eaf2f6;
+}
+
+.section-heading {
+  max-width: 760px;
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+.section-heading h2 {
+  color: #102c43;
+  font-size: clamp(27px, 4vw, 39px);
+  line-height: 1.2;
+  letter-spacing: -.7px;
+}
+
+.section-heading p {
+  color: #607586;
+  line-height: 1.8;
+}
+
+.eyebrow {
+  color: #087f8c;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.category-card,
+.service-card,
+.feature-card {
+  background: #ffffff;
+  border: 1px solid #e0e9ef;
+  border-radius: 20px;
+  box-shadow: 0 7px 22px #183b5010;
+  transition: transform .25s, box-shadow .25s, border-color .25s;
+}
+
+.category-card:hover,
+.service-card:hover,
+.feature-card:hover {
+  transform: translateY(-5px);
+  border-color: #8bcbd0;
+  box-shadow: 0 16px 34px #183b501c;
+}
+
+.category-card img {
+  height: 220px;
+}
+
+.category-info h3,
+.service-card h3,
+.feature-card h3 {
+  color: #16364d;
+}
+
+.category-info p,
+.service-card p,
+.feature-card p {
+  color: #627889;
+  line-height: 1.75;
+}
+
+.category-info a,
+.service-card .view-details {
+  color: #087f8c;
+  font-weight: 800;
+}
+
+.service-card {
+  padding: 27px;
+  min-height: 205px;
+}
+
+.service-card .service-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: #e5f5f5;
+  color: #087f8c;
+  font-size: 26px;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.feature-card {
+  padding: 25px;
+}
+
+.feature-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e5f5f5;
+  color: #087f8c;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.amc-section {
+  background: linear-gradient(135deg, #102b43, #075d70);
+  box-shadow: 0 18px 45px #102b4325;
+}
+
+.amc-plan {
+  border: 1px solid #e1ebf0;
+}
+
+.amc-plan.featured {
+  border-color: #27b7b2;
+}
+
+.amc-plan-tag,
+.amc-price-label {
+  color: #087f8c;
+}
+
+.cta-band {
+  background: linear-gradient(110deg, #102b43, #087f8c);
+  border-radius: 22px;
+  padding: 38px;
+  color: white;
+}
+
+.cta-band h2 {
+  color: white;
+}
+
+.cta-band p {
+  color: #d7e9ef;
+}
+
+.btn-primary {
+  background: #087f8c;
+  border-color: #087f8c;
+}
+
+.btn-primary:hover {
+  background: #066572;
+}
+
+.btn-ghost {
+  border-color: #087f8c;
+  color: #087f8c;
+}
+
+@media(max-width: 800px) {
+  .hero {
+    padding-top: 35px;
+    padding-bottom: 35px;
+  }
+
+  .hero-visual {
+    min-height: 330px;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width: 520px) {
+  .section {
+    padding: 42px 17px;
+  }
+
+  .hero {
+    padding: 30px 17px;
+  }
+
+  .hero-copy h1 {
+    font-size: 36px;
+  }
+
+  .hero-copy > p {
+    font-size: 14px;
+  }
+
+  .hero-visual {
+    min-height: 270px;
+    border-radius: 20px;
+  }
+
+  .category-grid,
+  .service-grid,
+  .amc-plans,
+  .feature-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .category-card img {
+    height: 205px;
+  }
+
+  .service-card {
+    min-height: auto;
+    padding: 22px;
+  }
+
+  .cta-band {
+    margin: 15px;
+    padding: 27px 20px;
+    border-radius: 18px;
+  }
+}
 <style>
 .hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:45px}
 .hero-visual{min-height:430px;position:relative;border-radius:24px;background:#e9eef3;overflow:hidden}
