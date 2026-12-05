@@ -1,16 +1,15 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-/* =========================
-   SUPABASE CONFIGURATION
-========================= */
+/* =====================================================
+   SRA COMPANY — ADMIN PORTAL
+   Existing Dashboard + Complaints + Technicians
+   + Assignment Management + Inventory
+===================================================== */
 
 const cfg = window.SRA_CONFIG || {};
 
-const configured = Boolean(
-  cfg.SUPABASE_URL &&
-  cfg.SUPABASE_ANON_KEY
-);
+const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY);
 
 const db = configured
   ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY)
@@ -32,13 +31,14 @@ let stock = [];
 let purchases = [];
 let movements = [];
 let assignments = [];
+let assignmentLogs = [];
 let warrantyClaims = [];
 let partRecords = [];
 
 
-/* =========================
+/* =====================================================
    COMMON HELPERS
-========================= */
+===================================================== */
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -52,12 +52,8 @@ function safe(value) {
 
 function formatDate(value) {
   if (!value) return "—";
-
   const date = new Date(value);
-
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleString("en-IN");
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("en-IN");
 }
 
 function money(value) {
@@ -74,17 +70,13 @@ function formValue(form, name) {
 function setStatus(id, message, isError = false) {
   const element = $(id);
   if (!element) return;
-
   element.textContent = message;
-  element.className = isError
-    ? "form-status error"
-    : "form-status";
+  element.className = isError ? "form-status error" : "form-status";
 }
 
 function note(message, isError = false) {
   const element = $("admin-status");
   if (!element) return;
-
   element.textContent = message;
   element.className = isError ? "notice error" : "notice";
 }
@@ -92,7 +84,6 @@ function note(message, isError = false) {
 function inventoryNote(message, isError = false) {
   const element = $("inventory-status");
   if (!element) return;
-
   element.textContent = message;
   element.className = isError
     ? "notice inventory-note error"
@@ -111,7 +102,6 @@ function downloadCSV(filename, rows) {
   }
 
   const headers = Object.keys(rows[0]);
-
   const csv = [
     headers.join(","),
     ...rows.map(row =>
@@ -128,18 +118,16 @@ function downloadCSV(filename, rows) {
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
   link.download = filename;
   link.click();
-
   URL.revokeObjectURL(url);
 }
 
 
-/* =========================
-   MAIN ADMIN NAVIGATION
-========================= */
+/* =====================================================
+   NAVIGATION
+===================================================== */
 
 function showSection(section) {
   const sections = {
@@ -176,13 +164,8 @@ function showSection(section) {
 function switchComplaintView(view) {
   currentView = view;
 
-  if ($("open-tab")) {
-    $("open-tab").classList.toggle("active", view === "open");
-  }
-
-  if ($("all-tab")) {
-    $("all-tab").classList.toggle("active", view === "all");
-  }
+  if ($("open-tab")) $("open-tab").classList.toggle("active", view === "open");
+  if ($("all-tab")) $("all-tab").classList.toggle("active", view === "all");
 
   renderComplaints();
 }
@@ -193,17 +176,14 @@ function showInventoryPanel(panel) {
   });
 
   document.querySelectorAll(".inventory-subtabs button").forEach(button => {
-    button.classList.toggle(
-      "active",
-      button.dataset.invPanel === panel
-    );
+    button.classList.toggle("active", button.dataset.invPanel === panel);
   });
 }
 
 
-/* =========================
-   DASHBOARD
-========================= */
+/* =====================================================
+   ASSIGNMENT MANAGEMENT
+===================================================== */
 
 function normalizeStatus(value) {
   return String(value || "")
@@ -224,61 +204,149 @@ function getAssignmentsForComplaint(complaintId) {
 
 function getLatestAssignment(complaintId) {
   const items = getAssignmentsForComplaint(complaintId);
-
   if (!items.length) return null;
 
-  return items.sort((a, b) =>
-    new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  return [...items].sort((a, b) =>
+    new Date(b.assigned_at || b.created_at || 0) -
+    new Date(a.assigned_at || a.created_at || 0)
   )[0];
 }
+
+function getAssignmentStatusLabel(status) {
+  const labels = {
+    assigned: "Assigned",
+    in_progress: "In Progress",
+    submitted: "Submitted",
+    pending_verification: "Pending Verification",
+    closed: "Closed",
+    reassigned: "Reassigned"
+  };
+
+  return labels[normalizeStatus(status)] || status || "Not assigned";
+}
+
+function getAssignmentHistory(complaintId) {
+  return assignmentLogs
+    .filter(log =>
+      String(log.complaint_id) === String(complaintId)
+    )
+    .sort((a, b) =>
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    );
+}
+
+async function loadAssignments() {
+  const [assignmentResult, logResult] = await Promise.all([
+    db.from("technician_assignments").select("*"),
+    db.from("technician_assignment_logs")
+      .select("*")
+      .order("created_at", { ascending: false })
+  ]);
+
+  if (assignmentResult.error) throw assignmentResult.error;
+  if (logResult.error) throw logResult.error;
+
+  assignments = assignmentResult.data || [];
+  assignmentLogs = logResult.data || [];
+}
+
+async function assignTechnician(complaintId) {
+  const select = $(`assign-technician-${complaintId}`);
+  const instructionsField = $(`assign-instructions-${complaintId}`);
+
+  const technicianId = select?.value;
+  const instructions = instructionsField?.value.trim() || null;
+
+  if (!technicianId) {
+    note("Please select a technician.", true);
+    return;
+  }
+
+  const technician = technicians.find(item =>
+    item.id === technicianId && item.is_active
+  );
+
+  if (!technician) {
+    note("Selected technician is unavailable or inactive.", true);
+    return;
+  }
+
+  const complaint = records.find(item =>
+    String(item.id) === String(complaintId)
+  );
+
+  if (!complaint || normalizeStatus(complaint.status) === "closed") {
+    note("This complaint cannot be assigned.", true);
+    return;
+  }
+
+  const latest = getLatestAssignment(complaintId);
+  const latestStatus = normalizeStatus(latest?.status);
+
+  if (latest && !["reassigned", "closed"].includes(latestStatus)) {
+    if (!confirm(`Reassign this complaint to ${technician.full_name}?`)) return;
+  } else {
+    if (!confirm(`Assign this complaint to ${technician.full_name}?`)) return;
+  }
+
+  note("Saving technician assignment...");
+
+  const { error } = await db.rpc("sra_admin_assign_complaint", {
+    p_complaint_id: complaintId,
+    p_technician_id: technicianId,
+    p_instructions: instructions
+  });
+
+  if (error) {
+    note("Assignment failed: " + error.message, true);
+    return;
+  }
+
+  try {
+    await loadAssignments();
+    renderComplaints();
+    renderDashboard();
+    inventoryNote("Assignment information refreshed.");
+    note("Technician assignment saved successfully.");
+  } catch (refreshError) {
+    note("Assignment saved, but refresh failed: " + refreshError.message, true);
+  }
+}
+
+
+/* =====================================================
+   DASHBOARD
+===================================================== */
 
 function getComplaintDashboardStatus(complaint) {
   const complaintStatus = normalizeStatus(complaint.status);
   const related = getAssignmentsForComplaint(complaint.id);
 
-  if (
-    complaintStatus === "closed" ||
-    complaintStatus === "completed"
-  ) {
-    return "closed";
-  }
-
-  if (complaintStatus === "reopened") {
-    return "reopened";
-  }
-
+  if (["closed", "completed"].includes(complaintStatus)) return "closed";
+  if (complaintStatus === "reopened") return "reopened";
   if (!related.length) return "new";
 
   const latest = getLatestAssignment(complaint.id);
   const status = normalizeStatus(latest?.status);
 
-  if (["completed", "complete", "resolved"].includes(status)) {
-    return "completed";
+  if (["completed", "complete", "resolved", "closed"].includes(status)) {
+    return "closed";
   }
 
-  if (["in_progress", "inprogress", "working"].includes(status)) {
-    return "in_progress";
-  }
+  if (["in_progress", "working"].includes(status)) return "in_progress";
 
-  if (["pending", "on_hold", "onhold"].includes(status)) {
+  if (["pending", "on_hold", "pending_verification"].includes(status)) {
     return "pending";
   }
 
-  if (["reopened", "re_opened"].includes(status)) {
-    return "reopened";
-  }
-
-  if (["assigned", "accepted"].includes(status)) {
-    return "assigned";
-  }
+  if (["reopened", "re_opened"].includes(status)) return "reopened";
 
   return "assigned";
 }
 
 function dashboardMatches(complaint, filter) {
-  if (filter === "all") return true;
-
-  return getComplaintDashboardStatus(complaint) === filter;
+  return filter === "all" ||
+    getComplaintDashboardStatus(complaint) === filter;
 }
 
 function setDashboardCount(id, value) {
@@ -302,7 +370,6 @@ function renderDashboard() {
 
   records.forEach(item => {
     const status = getComplaintDashboardStatus(item);
-
     if (Object.prototype.hasOwnProperty.call(counts, status)) {
       counts[status]++;
     }
@@ -332,8 +399,7 @@ function renderDashboardRecent() {
     .slice(0, 8);
 
   if (!recent.length) {
-    body.innerHTML =
-      '<tr><td colspan="6">No recent service calls available.</td></tr>';
+    body.innerHTML = '<tr><td colspan="6">No recent service calls available.</td></tr>';
     return;
   }
 
@@ -358,8 +424,7 @@ function renderDashboardTechnicians() {
   if (!body) return;
 
   if (!technicians.length) {
-    body.innerHTML =
-      '<tr><td colspan="4">No technicians registered.</td></tr>';
+    body.innerHTML = '<tr><td colspan="4">No technicians registered.</td></tr>';
     return;
   }
 
@@ -369,13 +434,12 @@ function renderDashboardTechnicians() {
     );
 
     const active = assigned.filter(item =>
-      ["assigned", "accepted", "in_progress", "inprogress", "pending"]
+      ["assigned", "in_progress", "submitted", "pending_verification"]
         .includes(normalizeStatus(item.status))
     );
 
     const completed = assigned.filter(item =>
-      ["completed", "complete", "resolved"]
-        .includes(normalizeStatus(item.status))
+      normalizeStatus(item.status) === "closed"
     );
 
     return `
@@ -391,20 +455,22 @@ function renderDashboardTechnicians() {
 
 function applyDashboardFilter(filter) {
   dashboardFilter = filter || "all";
-  currentView = "all";
-
   showSection("complaints");
   switchComplaintView("all");
-  renderComplaints();
 }
 
 
-/* =========================
+/* =====================================================
    COMPLAINTS
-========================= */
+===================================================== */
 
 function renderComplaints() {
-  const open = records.filter(item => item.status === "open");
+  const body = $("complaint-rows");
+  if (!body) return;
+
+  const open = records.filter(item =>
+    normalizeStatus(item.status) !== "closed"
+  );
 
   if ($("open-count")) $("open-count").textContent = open.length;
   if ($("all-count")) $("all-count").textContent = records.length;
@@ -418,30 +484,95 @@ function renderComplaints() {
   }
 
   if (!visible.length) {
-    if ($("complaint-rows")) {
-      $("complaint-rows").innerHTML =
-        '<tr><td colspan="6">No complaints available in this category.</td></tr>';
-    }
+    body.innerHTML =
+      '<tr><td colspan="6">No complaints available in this category.</td></tr>';
     return;
   }
 
-  $("complaint-rows").innerHTML = visible.map(item => `
-    <tr>
-      <td>${safe(formatDate(item.created_at))}</td>
-      <td>${safe(item.customer_name)}</td>
-      <td><a href="tel:${safe(item.phone)}">${safe(item.phone)}</a></td>
-      <td>${safe(item.issue_type)}</td>
-      <td>
-        <strong>${safe(item.address)}</strong><br>
-        ${safe(item.description)}
-      </td>
-      <td>
-        ${item.status === "open"
-          ? `<button type="button" data-close="${safe(item.id)}">Close Complaint</button>`
-          : `<span class="status-pill">Closed</span>`}
-      </td>
-    </tr>
-  `).join("");
+  body.innerHTML = visible.map(item => {
+    const latest = getLatestAssignment(item.id);
+    const tech = latest
+      ? technicians.find(t => t.id === latest.technician_id)
+      : null;
+
+    const status = normalizeStatus(latest?.status);
+    const closed = normalizeStatus(item.status) === "closed";
+
+    const activeTechnicians = technicians.filter(t => t.is_active);
+
+    const history = getAssignmentHistory(item.id);
+
+    let actionHTML = "";
+
+    if (closed) {
+      actionHTML = '<span class="status-pill">Complaint Closed</span>';
+    } else {
+      actionHTML = `
+        <div class="sra-assignment-box">
+          <strong>Technician:</strong>
+          ${safe(tech ? `${tech.employee_id} — ${tech.full_name}` : "Not assigned")}
+          <br>
+          <strong>Assignment status:</strong>
+          ${safe(getAssignmentStatusLabel(latest?.status))}
+          <br><br>
+
+          <label for="assign-technician-${safe(item.id)}">Assign / Reassign</label>
+          <select id="assign-technician-${safe(item.id)}">
+            <option value="">Select technician</option>
+            ${activeTechnicians.map(t => `
+              <option value="${safe(t.id)}"
+                ${latest?.technician_id === t.id ? "selected" : ""}>
+                ${safe(t.employee_id)} — ${safe(t.full_name)}
+              </option>
+            `).join("")}
+          </select>
+
+          <textarea
+            id="assign-instructions-${safe(item.id)}"
+            placeholder="Instructions for technician"
+            rows="2"
+          ></textarea>
+
+          <button type="button" data-assign="${safe(item.id)}">
+            ${latest ? "Reassign Technician" : "Assign Technician"}
+          </button>
+
+          ${status === "pending_verification" ? `
+            <button type="button" data-final-close="${safe(latest.id)}">
+              Verify & Final Close
+            </button>
+          ` : ""}
+
+          ${history.length ? `
+            <details>
+              <summary>Assignment History (${history.length})</summary>
+              ${history.map(log => `
+                <div class="sra-history-item">
+                  <strong>${safe(log.action)}</strong><br>
+                  ${safe(formatDate(log.created_at))}<br>
+                  ${safe(log.notes || "")}
+                </div>
+              `).join("")}
+            </details>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    return `
+      <tr>
+        <td>${safe(formatDate(item.created_at))}</td>
+        <td>${safe(item.customer_name)}</td>
+        <td><a href="tel:${safe(item.phone)}">${safe(item.phone)}</a></td>
+        <td>${safe(item.issue_type)}</td>
+        <td>
+          <strong>${safe(item.address)}</strong><br>
+          ${safe(item.description)}
+        </td>
+        <td>${actionHTML}</td>
+      </tr>
+    `;
+  }).join("");
 }
 
 async function loadComplaints() {
@@ -456,11 +587,6 @@ async function loadComplaints() {
   renderComplaints();
   renderDashboard();
 }
-
-
-/* =========================
-   MANUAL COMPLAINT REGISTRATION
-========================= */
 
 async function createManualComplaint(event) {
   event.preventDefault();
@@ -478,136 +604,104 @@ async function createManualComplaint(event) {
   };
 
   if (!currentUserId) {
-    setStatus(
-      "manual-complaint-status",
-      "Admin session not found. Please sign in again.",
-      true
-    );
+    setStatus("manual-complaint-status", "Admin session not found. Please sign in again.", true);
     return;
   }
 
-  if (
-    !payload.customer_name ||
-    !payload.phone ||
-    !payload.address ||
-    !payload.issue_type ||
-    !payload.description
-  ) {
-    setStatus(
-      "manual-complaint-status",
-      "Please fill in all complaint details.",
-      true
-    );
+  if (!payload.customer_name || !payload.phone || !payload.address ||
+      !payload.issue_type || !payload.description) {
+    setStatus("manual-complaint-status", "Please fill in all complaint details.", true);
     return;
   }
 
-  if (payload.customer_name.length > 100) {
-    setStatus("manual-complaint-status", "Customer name is too long.", true);
+  if (payload.customer_name.length > 100 ||
+      payload.address.length > 300 ||
+      payload.issue_type.length > 100 ||
+      payload.description.length > 1500) {
+    setStatus("manual-complaint-status", "One or more fields exceed the allowed length.", true);
     return;
   }
 
   if (!/^[6-9][0-9]{9}$/.test(payload.phone)) {
-    setStatus(
-      "manual-complaint-status",
-      "Enter a valid 10-digit Indian mobile number.",
-      true
-    );
-    return;
-  }
-
-  if (payload.address.length > 300) {
-    setStatus("manual-complaint-status", "Address is too long.", true);
-    return;
-  }
-
-  if (payload.issue_type.length > 100) {
-    setStatus("manual-complaint-status", "Issue type is too long.", true);
-    return;
-  }
-
-  if (payload.description.length > 1500) {
-    setStatus(
-      "manual-complaint-status",
-      "Problem description is too long.",
-      true
-    );
+    setStatus("manual-complaint-status", "Enter a valid 10-digit Indian mobile number.", true);
     return;
   }
 
   if (submitButton) submitButton.disabled = true;
-
   setStatus("manual-complaint-status", "Registering complaint...");
 
   try {
-    const { error } = await db
-      .from("complaints")
-      .insert(payload);
-
+    const { error } = await db.from("complaints").insert(payload);
     if (error) throw error;
 
     form.reset();
-
-    setStatus(
-      "manual-complaint-status",
-      "Complaint registered successfully. No customer notification was sent."
-    );
+    setStatus("manual-complaint-status",
+      "Complaint registered successfully. No customer notification was sent.");
 
     currentView = "open";
     dashboardFilter = "all";
 
-    try {
-      await loadComplaints();
-      switchComplaintView("open");
-    } catch (refreshError) {
-      note(
-        "Complaint saved, but the list could not refresh: " +
-        refreshError.message,
-        true
-      );
-    }
+    await refreshAll();
+    switchComplaintView("open");
 
   } catch (error) {
-    setStatus(
-      "manual-complaint-status",
-      "Complaint registration failed: " + error.message,
-      true
-    );
+    setStatus("manual-complaint-status", "Complaint registration failed: " + error.message, true);
   } finally {
     if (submitButton) submitButton.disabled = false;
   }
 }
 
-async function closeComplaint(id) {
-  if (!confirm("Are you sure you want to close this complaint?")) {
+/*
+  Final closure is allowed only through the existing
+  database RPC after technician report verification.
+*/
+
+async function closeComplaint(assignmentId) {
+  if (!assignmentId) return;
+
+  const assignment = assignments.find(item => item.id === assignmentId);
+
+  if (!assignment ||
+      normalizeStatus(assignment.status) !== "pending_verification") {
+    note("Complaint can only be closed after technician report is submitted for verification.", true);
     return;
   }
 
-  const { error } = await db
-    .from("complaints")
-    .update({
-      status: "closed",
-      closed_at: new Date().toISOString()
-    })
-    .eq("id", id);
+  const adminNotes = prompt("Enter Admin verification notes (optional):");
+  if (adminNotes === null) return;
+
+  if (!confirm("Confirm final verification and close this complaint?")) return;
+
+  note("Verifying report and closing complaint...");
+
+  const { data, error } = await db.rpc("sra_admin_close_assignment", {
+    p_assignment_id: assignmentId,
+    p_admin_notes: adminNotes.trim() || null
+  });
 
   if (error) {
     note("Could not close complaint: " + error.message, true);
     return;
   }
 
-  note("Complaint status updated.");
-  await loadComplaints();
+  if (data !== true) {
+    note("Database did not confirm complaint closure.", true);
+    return;
+  }
+
+  await refreshAll();
+  note("Complaint verified and closed successfully.");
 }
 
 
-/* =========================
+/* =====================================================
    CONNECTION REQUESTS
-========================= */
+===================================================== */
 
 function renderRequests() {
-  if ($("request-count")) {
-    $("request-count").textContent = requests.length;
-  }
+  if ($("request-count")) $("request-count").textContent = requests.length;
+
+  if (!$("request-rows")) return;
 
   if (!requests.length) {
     $("request-rows").innerHTML =
@@ -635,17 +729,18 @@ async function loadRequests() {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
-
   requests = data || [];
   renderRequests();
 }
 
 
-/* =========================
+/* =====================================================
    TECHNICIANS
-========================= */
+===================================================== */
 
 function renderTechnicians() {
+  if (!$("technician-rows")) return;
+
   if (!technicians.length) {
     $("technician-rows").innerHTML =
       '<tr><td colspan="5">No technicians registered.</td></tr>';
@@ -722,22 +817,20 @@ async function createTechnician(event) {
 }
 
 
-/* =========================
+/* =====================================================
    ADMIN ACCOUNT SETTINGS
-========================= */
+===================================================== */
 
 async function changeAdminPassword(event) {
   event.preventDefault();
 
   const form = event.currentTarget;
-
   const currentPassword = formValue(form, "current_password");
   const newPassword = formValue(form, "new_password");
   const confirmPassword = formValue(form, "confirm_password");
-
   const status = $("password-change-status");
-  if (!status) return;
 
+  if (!status) return;
   status.textContent = "";
 
   if (!currentUserId) {
@@ -751,20 +844,17 @@ async function changeAdminPassword(event) {
   }
 
   if (newPassword.length < 12) {
-    status.textContent =
-      "New password must contain at least 12 characters.";
+    status.textContent = "New password must contain at least 12 characters.";
     return;
   }
 
   if (newPassword !== confirmPassword) {
-    status.textContent =
-      "New password and confirmation do not match.";
+    status.textContent = "New password and confirmation do not match.";
     return;
   }
 
   if (newPassword === currentPassword) {
-    status.textContent =
-      "New password must be different from current password.";
+    status.textContent = "New password must be different from current password.";
     return;
   }
 
@@ -774,19 +864,11 @@ async function changeAdminPassword(event) {
   try {
     status.textContent = "Verifying Admin account...";
 
-    const {
-      data: userData,
-      error: userError
-    } = await db.auth.getUser();
+    const { data: userData, error: userError } = await db.auth.getUser();
 
-    if (
-      userError ||
-      !userData?.user ||
-      userData.user.id !== currentUserId ||
-      !userData.user.email
-    ) {
-      status.textContent =
-        "Admin session could not be verified. Please sign in again.";
+    if (userError || !userData?.user ||
+        userData.user.id !== currentUserId || !userData.user.email) {
+      status.textContent = "Admin session could not be verified. Please sign in again.";
       return;
     }
 
@@ -820,8 +902,7 @@ async function changeAdminPassword(event) {
     });
 
     if (updateError) {
-      status.textContent =
-        "Password could not be changed: " + updateError.message;
+      status.textContent = "Password could not be changed: " + updateError.message;
       return;
     }
 
@@ -836,9 +917,9 @@ async function changeAdminPassword(event) {
 }
 
 
-/* =========================
+/* =====================================================
    INVENTORY SELECT HELPERS
-========================= */
+===================================================== */
 
 function setOptions(id, items, valueField, labelFunction, firstLabel) {
   const select = $(id);
@@ -863,51 +944,31 @@ function getPartName(id) {
   return parts.find(item => item.id === id)?.part_name || id || "—";
 }
 
-function getPartCode(id) {
-  return parts.find(item => item.id === id)?.part_code || "";
-}
-
 function getSupplierName(id) {
   return suppliers.find(item => item.id === id)?.supplier_name || id || "—";
 }
 
 function getTechnicianName(id) {
   const item = technicians.find(tech => tech.id === id);
-
-  return item
-    ? `${item.employee_id} — ${item.full_name}`
-    : id || "—";
+  return item ? `${item.employee_id} — ${item.full_name}` : id || "—";
 }
 
 function getAssignmentLabel(item) {
   const complaint = item.complaint_id || item.id;
-
   return `${String(complaint).slice(0, 12)} — ${item.status || "Assignment"}`;
 }
 
 function populateAssignmentSelect(selectId, technicianId) {
   const available = assignments.filter(item => {
-    const active = ["assigned", "in_progress"].includes(
-      normalizeStatus(item.status)
-    );
-
-    return active &&
-      (!technicianId || item.technician_id === technicianId);
+    const active = ["assigned", "in_progress"].includes(normalizeStatus(item.status));
+    return active && (!technicianId || item.technician_id === technicianId);
   });
 
-  setOptions(
-    selectId,
-    available,
-    "id",
-    getAssignmentLabel,
-    "Select active assignment"
-  );
+  setOptions(selectId, available, "id", getAssignmentLabel, "Select active assignment");
 }
 
 function populateInventorySelects() {
-  const partLabel = item =>
-    `${item.part_code} — ${item.part_name}`;
-
+  const partLabel = item => `${item.part_code} — ${item.part_name}`;
   const activeSuppliers = suppliers.filter(item => item.is_active);
 
   [
@@ -916,21 +977,10 @@ function populateInventorySelects() {
     "return-part",
     "defective-part",
     "warranty-part"
-  ].forEach(id => {
-    setOptions(id, parts, "id", partLabel, "Select part");
-  });
+  ].forEach(id => setOptions(id, parts, "id", partLabel, "Select part"));
 
-  [
-    "purchase-supplier",
-    "warranty-supplier"
-  ].forEach(id => {
-    setOptions(
-      id,
-      activeSuppliers,
-      "id",
-      item => item.supplier_name,
-      "Select supplier"
-    );
+  ["purchase-supplier", "warranty-supplier"].forEach(id => {
+    setOptions(id, activeSuppliers, "id", item => item.supplier_name, "Select supplier");
   });
 
   [
@@ -948,33 +998,16 @@ function populateInventorySelects() {
     );
   });
 
-  if ($("issue-technician")) {
-    populateAssignmentSelect("issue-assignment", $("issue-technician").value);
-  }
-
-  if ($("return-technician")) {
-    populateAssignmentSelect("return-assignment", $("return-technician").value);
-  }
-
-  if ($("defective-technician")) {
-    populateAssignmentSelect(
-      "defective-assignment",
-      $("defective-technician").value
-    );
-  }
-
-  if ($("warranty-technician")) {
-    populateAssignmentSelect(
-      "warranty-assignment",
-      $("warranty-technician").value
-    );
-  }
+  if ($("issue-technician")) populateAssignmentSelect("issue-assignment", $("issue-technician").value);
+  if ($("return-technician")) populateAssignmentSelect("return-assignment", $("return-technician").value);
+  if ($("defective-technician")) populateAssignmentSelect("defective-assignment", $("defective-technician").value);
+  if ($("warranty-technician")) populateAssignmentSelect("warranty-assignment", $("warranty-technician").value);
 }
 
 
-/* =========================
+/* =====================================================
    INVENTORY DATA LOADING
-========================= */
+===================================================== */
 
 async function loadInventory() {
   inventoryNote("Loading inventory records...");
@@ -991,20 +1024,12 @@ async function loadInventory() {
   ]);
 
   const labels = [
-    "Parts",
-    "Suppliers",
-    "Stock",
-    "Purchases",
-    "Movements",
-    "Assignments",
-    "Warranty",
-    "Technician part records"
+    "Parts", "Suppliers", "Stock", "Purchases",
+    "Movements", "Assignments", "Warranty", "Technician part records"
   ];
 
   const errors = results
-    .map((result, index) => result.error
-      ? `${labels[index]}: ${result.error.message}`
-      : null)
+    .map((result, index) => result.error ? `${labels[index]}: ${result.error.message}` : null)
     .filter(Boolean);
 
   if (errors.length) {
@@ -1029,9 +1054,9 @@ async function loadInventory() {
 }
 
 
-/* =========================
+/* =====================================================
    INVENTORY RENDERING
-========================= */
+===================================================== */
 
 function renderInventory() {
   renderStock();
@@ -1045,14 +1070,11 @@ function renderInventory() {
 }
 
 function renderInventoryStats() {
-  const totalStock = stock.reduce(
-    (sum, item) => sum + Number(item.available_stock || 0),
-    0
-  );
+  const totalStock = stock.reduce((sum, item) =>
+    sum + Number(item.available_stock || 0), 0);
 
   const lowStock = stock.filter(item =>
-    Number(item.available_stock || 0) <=
-    Number(item.minimum_stock || 0)
+    Number(item.available_stock || 0) <= Number(item.minimum_stock || 0)
   ).length;
 
   const outstanding = getOutstandingParts();
@@ -1066,8 +1088,7 @@ function renderInventoryStats() {
   if ($("inv-low-stock")) $("inv-low-stock").textContent = lowStock;
 
   if ($("inv-suppliers-count")) {
-    $("inv-suppliers-count").textContent =
-      suppliers.filter(item => item.is_active).length;
+    $("inv-suppliers-count").textContent = suppliers.filter(item => item.is_active).length;
   }
 
   if ($("inv-outstanding-count")) {
@@ -1075,12 +1096,12 @@ function renderInventoryStats() {
       outstanding.reduce((sum, item) => sum + item.outstanding, 0);
   }
 
-  if ($("inv-defective-count")) {
-    $("inv-defective-count").textContent = defective;
-  }
+  if ($("inv-defective-count")) $("inv-defective-count").textContent = defective;
 }
 
 function renderStock() {
+  if (!$("inventory-overview-rows")) return;
+
   if (!stock.length) {
     $("inventory-overview-rows").innerHTML =
       '<tr><td colspan="7">No stock records available.</td></tr>';
@@ -1088,8 +1109,7 @@ function renderStock() {
   }
 
   $("inventory-overview-rows").innerHTML = stock.map(item => {
-    const low = Number(item.available_stock || 0) <=
-      Number(item.minimum_stock || 0);
+    const low = Number(item.available_stock || 0) <= Number(item.minimum_stock || 0);
 
     return `
       <tr>
@@ -1106,6 +1126,8 @@ function renderStock() {
 }
 
 function renderParts() {
+  if (!$("inventory-parts-rows")) return;
+
   if (!parts.length) {
     $("inventory-parts-rows").innerHTML =
       '<tr><td colspan="6">No parts added.</td></tr>';
@@ -1125,6 +1147,8 @@ function renderParts() {
 }
 
 function renderSuppliers() {
+  if (!$("inventory-suppliers-rows")) return;
+
   if (!suppliers.length) {
     $("inventory-suppliers-rows").innerHTML =
       '<tr><td colspan="6">No suppliers added.</td></tr>';
@@ -1144,6 +1168,8 @@ function renderSuppliers() {
 }
 
 function renderPurchases() {
+  if (!$("inventory-purchases-rows")) return;
+
   if (!purchases.length) {
     $("inventory-purchases-rows").innerHTML =
       '<tr><td colspan="7">No purchases recorded.</td></tr>';
@@ -1164,6 +1190,8 @@ function renderPurchases() {
 }
 
 function renderMovements() {
+  if (!$("inventory-movements-rows")) return;
+
   if (!movements.length) {
     $("inventory-movements-rows").innerHTML =
       '<tr><td colspan="7">No stock movements recorded.</td></tr>';
@@ -1184,6 +1212,8 @@ function renderMovements() {
 }
 
 function renderWarranty() {
+  if (!$("inventory-warranty-rows")) return;
+
   if (!warrantyClaims.length) {
     $("inventory-warranty-rows").innerHTML =
       '<tr><td colspan="7">No warranty claims recorded.</td></tr>';
@@ -1204,9 +1234,9 @@ function renderWarranty() {
 }
 
 
-/* =========================
-   TECHNICIAN OUTSTANDING PARTS
-========================= */
+/* =====================================================
+   OUTSTANDING PARTS
+===================================================== */
 
 function getOutstandingParts() {
   const map = new Map();
@@ -1214,11 +1244,7 @@ function getOutstandingParts() {
   movements.forEach(item => {
     if (!item.technician_id || !item.assignment_id) return;
 
-    const key = [
-      item.part_id,
-      item.technician_id,
-      item.assignment_id
-    ].join("|");
+    const key = [item.part_id, item.technician_id, item.assignment_id].join("|");
 
     if (!map.has(key)) {
       map.set(key, {
@@ -1234,14 +1260,9 @@ function getOutstandingParts() {
     const entry = map.get(key);
     const quantity = Number(item.quantity || 0);
 
-    if (item.movement_type === "issue") {
-      entry.issued += quantity;
-    }
+    if (item.movement_type === "issue") entry.issued += quantity;
 
-    if (
-      item.movement_type === "return" ||
-      item.movement_type === "defective_return"
-    ) {
+    if (["return", "defective_return"].includes(item.movement_type)) {
       entry.returned += quantity;
     }
   });
@@ -1249,11 +1270,7 @@ function getOutstandingParts() {
   partRecords.forEach(item => {
     if (item.part_status !== "installed") return;
 
-    const key = [
-      item.part_id,
-      item.technician_id,
-      item.assignment_id
-    ].join("|");
+    const key = [item.part_id, item.technician_id, item.assignment_id].join("|");
 
     if (map.has(key)) {
       map.get(key).installed += Number(item.quantity || 0);
@@ -1263,10 +1280,7 @@ function getOutstandingParts() {
   return Array.from(map.values())
     .map(item => ({
       ...item,
-      outstanding: Math.max(
-        0,
-        item.issued - item.returned - item.installed
-      )
+      outstanding: Math.max(0, item.issued - item.returned - item.installed)
     }))
     .filter(item => item.issued > 0);
 }
@@ -1297,13 +1311,12 @@ function renderOutstanding() {
 }
 
 
-/* =========================
-   ADD PART
-========================= */
+/* =====================================================
+   INVENTORY FORMS
+===================================================== */
 
 async function addInventoryPart(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1316,9 +1329,7 @@ async function addInventoryPart(event) {
     minimum_stock: Number(formValue(form, "minimum_stock") || 0)
   };
 
-  const { error } = await db
-    .from("inventory_parts")
-    .insert(payload);
+  const { error } = await db.from("inventory_parts").insert(payload);
 
   if (error) {
     inventoryNote("Part could not be added: " + error.message, true);
@@ -1327,18 +1338,11 @@ async function addInventoryPart(event) {
 
   form.reset();
   inventoryNote("Part added successfully.");
-
   await loadInventory();
 }
 
-
-/* =========================
-   ADD SUPPLIER
-========================= */
-
 async function addInventorySupplier(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1352,9 +1356,7 @@ async function addInventorySupplier(event) {
     is_active: true
   };
 
-  const { error } = await db
-    .from("inventory_suppliers")
-    .insert(payload);
+  const { error } = await db.from("inventory_suppliers").insert(payload);
 
   if (error) {
     inventoryNote("Supplier could not be added: " + error.message, true);
@@ -1363,41 +1365,30 @@ async function addInventorySupplier(event) {
 
   form.reset();
   inventoryNote("Supplier added successfully.");
-
   await loadInventory();
 }
 
-
-/* =========================
-   PURCHASE / STOCK IN
-========================= */
-
 function updatePurchaseTotal() {
   const form = $("inventory-purchase-form");
+  if (!form) return;
 
   const quantity = Number(formValue(form, "quantity") || 0);
   const unitCost = Number(formValue(form, "unit_cost") || 0);
 
   if ($("purchase-total")) {
-    $("purchase-total").value =
-      quantity > 0 ? money(quantity * unitCost) : "";
+    $("purchase-total").value = quantity > 0 ? money(quantity * unitCost) : "";
   }
 }
 
 async function addInventoryPurchase(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const quantity = Number(formValue(form, "quantity"));
   const unitCost = Number(formValue(form, "unit_cost"));
 
-  if (
-    !Number.isInteger(quantity) ||
-    quantity <= 0 ||
-    !Number.isFinite(unitCost) ||
-    unitCost < 0
-  ) {
+  if (!Number.isInteger(quantity) || quantity <= 0 ||
+      !Number.isFinite(unitCost) || unitCost < 0) {
     setStatus("purchase-status", "Enter valid quantity and unit cost.", true);
     return;
   }
@@ -1416,9 +1407,7 @@ async function addInventoryPurchase(event) {
 
   setStatus("purchase-status", "Saving purchase...");
 
-  const { error } = await db
-    .from("inventory_purchases")
-    .insert(payload);
+  const { error } = await db.from("inventory_purchases").insert(payload);
 
   if (error) {
     setStatus("purchase-status", error.message, true);
@@ -1426,25 +1415,14 @@ async function addInventoryPurchase(event) {
   }
 
   form.reset();
-
   if ($("purchase-total")) $("purchase-total").value = "";
 
-  setStatus(
-    "purchase-status",
-    "Purchase saved. Stock movement is recorded by the database."
-  );
-
+  setStatus("purchase-status", "Purchase saved. Stock movement is recorded by the database.");
   await loadInventory();
 }
 
-
-/* =========================
-   ISSUE PART TO TECHNICIAN
-========================= */
-
 async function issueInventoryPart(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1462,10 +1440,7 @@ async function issueInventoryPart(event) {
 
   setStatus("issue-status", "Issuing part...");
 
-  const { error } = await db.rpc(
-    "sra_admin_issue_inventory_part",
-    payload
-  );
+  const { error } = await db.rpc("sra_admin_issue_inventory_part", payload);
 
   if (error) {
     setStatus("issue-status", error.message, true);
@@ -1473,23 +1448,12 @@ async function issueInventoryPart(event) {
   }
 
   form.reset();
-
-  setStatus(
-    "issue-status",
-    "Part issued successfully. Main stock has been reduced."
-  );
-
+  setStatus("issue-status", "Part issued successfully. Main stock has been reduced.");
   await loadInventory();
 }
 
-
-/* =========================
-   NEW / UNUSED RETURN
-========================= */
-
 async function returnUnusedPart(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1506,16 +1470,11 @@ async function returnUnusedPart(event) {
     return;
   }
 
-  if (!confirm("Confirm that the returned part is NEW / UNUSED and usable?")) {
-    return;
-  }
+  if (!confirm("Confirm that the returned part is NEW / UNUSED and usable?")) return;
 
   setStatus("return-status", "Recording new / unused return...");
 
-  const { error } = await db.rpc(
-    "sra_admin_record_inventory_return",
-    payload
-  );
+  const { error } = await db.rpc("sra_admin_record_inventory_return", payload);
 
   if (error) {
     setStatus("return-status", error.message, true);
@@ -1523,23 +1482,12 @@ async function returnUnusedPart(event) {
   }
 
   form.reset();
-
-  setStatus(
-    "return-status",
-    "New / unused return recorded. Main usable stock has increased."
-  );
-
+  setStatus("return-status", "New / unused return recorded. Main usable stock has increased.");
   await loadInventory();
 }
 
-
-/* =========================
-   DEFECTIVE RETURN
-========================= */
-
 async function returnDefectivePart(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1547,8 +1495,7 @@ async function returnDefectivePart(event) {
     p_technician_id: formValue(form, "technician_id"),
     p_assignment_id: formValue(form, "assignment_id"),
     p_quantity: Number(formValue(form, "quantity")),
-    p_notes: formValue(form, "notes") ||
-      "Defective / damaged part returned"
+    p_notes: formValue(form, "notes") || "Defective / damaged part returned"
   };
 
   if (!Number.isInteger(payload.p_quantity) || payload.p_quantity <= 0) {
@@ -1556,16 +1503,11 @@ async function returnDefectivePart(event) {
     return;
   }
 
-  if (!confirm("Confirm that this part is DEFECTIVE / DAMAGED?")) {
-    return;
-  }
+  if (!confirm("Confirm that this part is DEFECTIVE / DAMAGED?")) return;
 
   setStatus("defective-return-status", "Recording defective return...");
 
-  const { error } = await db.rpc(
-    "sra_admin_record_inventory_defective_return",
-    payload
-  );
+  const { error } = await db.rpc("sra_admin_record_inventory_defective_return", payload);
 
   if (error) {
     setStatus("defective-return-status", error.message, true);
@@ -1573,23 +1515,13 @@ async function returnDefectivePart(event) {
   }
 
   form.reset();
-
-  setStatus(
-    "defective-return-status",
-    "Defective return recorded separately. Main usable stock has not increased."
-  );
-
+  setStatus("defective-return-status",
+    "Defective return recorded separately. Main usable stock has not increased.");
   await loadInventory();
 }
 
-
-/* =========================
-   WARRANTY CLAIM
-========================= */
-
 async function createWarrantyClaim(event) {
   event.preventDefault();
-
   const form = event.currentTarget;
 
   const payload = {
@@ -1614,9 +1546,7 @@ async function createWarrantyClaim(event) {
 
   setStatus("warranty-status", "Creating warranty claim...");
 
-  const { error } = await db
-    .from("inventory_warranty_claims")
-    .insert(payload);
+  const { error } = await db.from("inventory_warranty_claims").insert(payload);
 
   if (error) {
     setStatus("warranty-status", error.message, true);
@@ -1624,58 +1554,47 @@ async function createWarrantyClaim(event) {
   }
 
   form.reset();
-
-  setStatus(
-    "warranty-status",
-    "Warranty claim created. Update its status after supplier response."
-  );
-
+  setStatus("warranty-status", "Warranty claim created. Update its status after supplier response.");
   await loadInventory();
 }
 
 
-/* =========================
+/* =====================================================
    CSV EXPORTS
-========================= */
+===================================================== */
 
 function exportStock() {
   downloadCSV("SRA-Inventory-Stock.csv", stock);
 }
 
 function exportMovements() {
-  downloadCSV(
-    "SRA-Inventory-Movements.csv",
-    movements.map(item => ({
-      date: item.created_at,
-      part: getPartName(item.part_id),
-      movement: item.movement_type,
-      quantity: item.quantity,
-      technician: getTechnicianName(item.technician_id),
-      assignment: item.assignment_id,
-      notes: item.notes
-    }))
-  );
+  downloadCSV("SRA-Inventory-Movements.csv", movements.map(item => ({
+    date: item.created_at,
+    part: getPartName(item.part_id),
+    movement: item.movement_type,
+    quantity: item.quantity,
+    technician: getTechnicianName(item.technician_id),
+    assignment: item.assignment_id,
+    notes: item.notes
+  })));
 }
 
 function exportPurchases() {
-  downloadCSV(
-    "SRA-Inventory-Purchases.csv",
-    purchases.map(item => ({
-      date: item.invoice_date,
-      invoice: item.invoice_number,
-      part: getPartName(item.part_id),
-      supplier: getSupplierName(item.supplier_id),
-      quantity: item.quantity,
-      unit_cost: item.unit_cost,
-      total_cost: item.total_cost
-    }))
-  );
+  downloadCSV("SRA-Inventory-Purchases.csv", purchases.map(item => ({
+    date: item.invoice_date,
+    invoice: item.invoice_number,
+    part: getPartName(item.part_id),
+    supplier: getSupplierName(item.supplier_id),
+    quantity: item.quantity,
+    unit_cost: item.unit_cost,
+    total_cost: item.total_cost
+  })));
 }
 
 
-/* =========================
+/* =====================================================
    REFRESH ALL DATA
-========================= */
+===================================================== */
 
 async function refreshAll() {
   try {
@@ -1684,12 +1603,15 @@ async function refreshAll() {
     await Promise.all([
       loadComplaints(),
       loadRequests(),
-      loadTechnicians()
+      loadTechnicians(),
+      loadAssignments()
     ]);
 
     await loadInventory();
 
+    renderComplaints();
     renderDashboard();
+
     note("Admin records refreshed successfully.");
 
   } catch (error) {
@@ -1698,17 +1620,14 @@ async function refreshAll() {
 }
 
 
-/* =========================
+/* =====================================================
    LOGIN / AUTHENTICATION
-========================= */
+===================================================== */
 
 async function checkAdminSession() {
   if (!db) return;
 
-  const {
-    data: { session },
-    error
-  } = await db.auth.getSession();
+  const { data: { session }, error } = await db.auth.getSession();
 
   if (error || !session) {
     currentUserId = null;
@@ -1722,11 +1641,7 @@ async function checkAdminSession() {
     .eq("id", session.user.id)
     .maybeSingle();
 
-  if (
-    profileError ||
-    !profile ||
-    profile.role !== "admin"
-  ) {
+  if (profileError || !profile || profile.role !== "admin") {
     await db.auth.signOut();
     currentUserId = null;
     showDashboard(false);
@@ -1735,7 +1650,6 @@ async function checkAdminSession() {
 
   currentUserId = session.user.id;
   showDashboard(true);
-
   await refreshAll();
 }
 
@@ -1743,22 +1657,17 @@ async function login(event) {
   event.preventDefault();
 
   if (!db) {
-    $("login-status").textContent =
-      "Supabase configuration is missing.";
+    $("login-status").textContent = "Supabase configuration is missing.";
     return;
   }
 
   const form = event.currentTarget;
-
   const email = formValue(form, "email");
   const password = formValue(form, "password");
 
   $("login-status").textContent = "Signing in...";
 
-  const { data, error } = await db.auth.signInWithPassword({
-    email,
-    password
-  });
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
 
   if (error) {
     $("login-status").textContent = error.message;
@@ -1771,70 +1680,41 @@ async function login(event) {
     .eq("id", data.user.id)
     .maybeSingle();
 
-  if (
-    profileError ||
-    !profile ||
-    profile.role !== "admin"
-  ) {
+  if (profileError || !profile || profile.role !== "admin") {
     await db.auth.signOut();
-
-    $("login-status").textContent =
-      "Access denied. Admin role is required.";
-
+    $("login-status").textContent = "Access denied. Admin role is required.";
     return;
   }
 
   currentUserId = data.user.id;
-
   $("login-status").textContent = "Login successful.";
-
   showDashboard(true);
   await refreshAll();
 }
 
 
-/* =========================
+/* =====================================================
    EVENT LISTENERS
-========================= */
+===================================================== */
 
 function setupEvents() {
-  const loginForm = $("admin-login-form");
-
-  if (loginForm) {
-    loginForm.addEventListener("submit", login);
+  if ($("admin-login-form")) {
+    $("admin-login-form").addEventListener("submit", login);
   }
 
-  /* Dashboard tab */
+  if ($("dashboard-tab")) {
+    $("dashboard-tab").addEventListener("click", () => showSection("dashboard"));
+  }
 
-  const dashboardTab = $("dashboard-tab");
-
-  if (dashboardTab) {
-    dashboardTab.addEventListener("click", () => {
-      showSection("dashboard");
+  document.querySelectorAll("[data-dashboard-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      applyDashboardFilter(button.dataset.dashboardFilter);
     });
+  });
+
+  if ($("manual-complaint-form")) {
+    $("manual-complaint-form").addEventListener("submit", createManualComplaint);
   }
-
-  /* Dashboard cards */
-
-  document.querySelectorAll("[data-dashboard-filter]")
-    .forEach(button => {
-      button.addEventListener("click", () => {
-        applyDashboardFilter(button.dataset.dashboardFilter);
-      });
-    });
-
-  /* Manual Complaint Registration */
-
-  const manualComplaintForm = $("manual-complaint-form");
-
-  if (manualComplaintForm) {
-    manualComplaintForm.addEventListener(
-      "submit",
-      createManualComplaint
-    );
-  }
-
-  /* Main tabs */
 
   if ($("complaints-tab")) {
     $("complaints-tab").addEventListener("click", () => {
@@ -1845,15 +1725,11 @@ function setupEvents() {
   }
 
   if ($("requests-tab")) {
-    $("requests-tab").addEventListener("click", () => {
-      showSection("requests");
-    });
+    $("requests-tab").addEventListener("click", () => showSection("requests"));
   }
 
   if ($("technicians-tab")) {
-    $("technicians-tab").addEventListener("click", () => {
-      showSection("technicians");
-    });
+    $("technicians-tab").addEventListener("click", () => showSection("technicians"));
   }
 
   if ($("inventory-tab")) {
@@ -1863,26 +1739,13 @@ function setupEvents() {
     });
   }
 
-  /* Admin Account Settings */
-
-  const settingsTab = $("settings-tab");
-
-  if (settingsTab) {
-    settingsTab.addEventListener("click", () => {
-      showSection("settings");
-    });
+  if ($("settings-tab")) {
+    $("settings-tab").addEventListener("click", () => showSection("settings"));
   }
 
-  const passwordForm = $("admin-password-form");
-
-  if (passwordForm) {
-    passwordForm.addEventListener(
-      "submit",
-      changeAdminPassword
-    );
+  if ($("admin-password-form")) {
+    $("admin-password-form").addEventListener("submit", changeAdminPassword);
   }
-
-  /* Complaint views */
 
   if ($("open-tab")) {
     $("open-tab").addEventListener("click", () => {
@@ -1900,41 +1763,35 @@ function setupEvents() {
 
   if ($("complaint-rows")) {
     $("complaint-rows").addEventListener("click", async event => {
-      const button = event.target.closest("[data-close]");
+      const assignButton = event.target.closest("[data-assign]");
+      const closeButton = event.target.closest("[data-final-close]");
 
-      if (button) {
-        await closeComplaint(button.dataset.close);
+      if (assignButton) {
+        await assignTechnician(assignButton.dataset.assign);
+      }
+
+      if (closeButton) {
+        await closeComplaint(closeButton.dataset.finalClose);
       }
     });
   }
-
-  /* Refresh */
 
   if ($("refresh-btn")) {
     $("refresh-btn").addEventListener("click", refreshAll);
   }
 
-  /* Logout */
-
   if ($("logout-btn")) {
     $("logout-btn").addEventListener("click", async () => {
       await db.auth.signOut();
-
       currentUserId = null;
       showDashboard(false);
       note("You have signed out.");
     });
   }
 
-  /* Technician creation */
-
-  const technicianForm = $("technician-create-form");
-
-  if (technicianForm) {
-    technicianForm.addEventListener("submit", createTechnician);
+  if ($("technician-create-form")) {
+    $("technician-create-form").addEventListener("submit", createTechnician);
   }
-
-  /* CSV exports */
 
   if ($("export-btn")) {
     $("export-btn").addEventListener("click", () => {
@@ -1948,16 +1805,11 @@ function setupEvents() {
     });
   }
 
-  /* Inventory sub-tabs */
-
-  document.querySelectorAll(".inventory-subtabs button")
-    .forEach(button => {
-      button.addEventListener("click", () => {
-        showInventoryPanel(button.dataset.invPanel);
-      });
+  document.querySelectorAll(".inventory-subtabs button").forEach(button => {
+    button.addEventListener("click", () => {
+      showInventoryPanel(button.dataset.invPanel);
     });
-
-  /* Inventory forms */
+  });
 
   const inventoryForms = [
     ["inventory-part-form", addInventoryPart],
@@ -1974,16 +1826,9 @@ function setupEvents() {
     if (form) form.addEventListener("submit", handler);
   });
 
-  /* Purchase total calculation */
-
   if ($("inventory-purchase-form")) {
-    $("inventory-purchase-form").addEventListener(
-      "input",
-      updatePurchaseTotal
-    );
+    $("inventory-purchase-form").addEventListener("input", updatePurchaseTotal);
   }
-
-  /* Assignment filters */
 
   const assignmentFilters = [
     ["issue-technician", "issue-assignment"],
@@ -2002,8 +1847,6 @@ function setupEvents() {
     }
   });
 
-  /* Inventory exports */
-
   const exports = [
     ["inventory-export-stock-btn", exportStock],
     ["inventory-export-movements-btn", exportMovements],
@@ -2017,9 +1860,9 @@ function setupEvents() {
 }
 
 
-/* =========================
+/* =====================================================
    INITIALIZATION
-========================= */
+===================================================== */
 
 setupEvents();
 
