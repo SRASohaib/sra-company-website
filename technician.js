@@ -632,68 +632,74 @@ async function loadAssignments() {
         </section>
       ` : "";
 
-      return `
-        <article class="tech-assignment"
-          style="margin-bottom:22px;padding:16px;border:1px solid #ddd;border-radius:12px;">
+      
+return `
+  <details class="tech-assignment"
+    style="margin-bottom:12px;padding:14px;border:1px solid #ddd;border-radius:12px;">
 
-          <h3>${safe(appliance || "Service Complaint")}</h3>
+    <summary style="display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;list-style:none;">
+      <span style="min-width:0;overflow-wrap:anywhere;">
+        <strong>${safe(customer)}</strong>
+        <br>
+        <small>Call ID: ${safe(assignment.id.slice(0, 8).toUpperCase())}</small>
+      </span>
+      <strong style="font-size:25px;flex-shrink:0;">＋</strong>
+    </summary>
 
-          <p><strong>Complaint ID:</strong>
-            ${safe(assignment.complaint_id)}</p>
+    <div style="margin-top:16px;">
+      <h3>${safe(appliance || "Service Complaint")}</h3>
 
-          <p><strong>Customer:</strong> ${safe(customer)}</p>
-          <p><strong>Phone:</strong> ${safe(phone)}</p>
-          <p><strong>Address:</strong> ${safe(address)}</p>
-          <p><strong>Problem:</strong> ${safe(description)}</p>
-          <p><strong>Status:</strong> ${safe(status)}</p>
+      <p><strong>Full Call ID:</strong> ${safe(assignment.id)}</p>
+      <p><strong>Complaint ID:</strong> ${safe(assignment.complaint_id)}</p>
+      <p><strong>Customer:</strong> ${safe(customer)}</p>
+      <p><strong>Phone:</strong> ${safe(phone)}</p>
+      <p><strong>Address:</strong> ${safe(address)}</p>
+      <p><strong>Problem:</strong> ${safe(description)}</p>
+      <p><strong>Status:</strong> ${safe(status)}</p>
 
-          <p><strong>Admin Instructions:</strong>
-            ${safe(assignment.admin_instructions || "None")}
-          </p>
+      <p><strong>Admin Instructions:</strong>
+        ${safe(assignment.admin_instructions || "None")}
+      </p>
 
-          ${action}
-          ${reportForm}
+      ${action}
+      ${reportForm}
 
-          <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
-            <h3>Photos & Documents</h3>
-            <p>
-              Serial number, bill, warranty card,
-              work photos aur PDF documents upload karein.
-            </p>
+      <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
+        <h3>Photos & Documents</h3>
+        <p>Serial number, bill, warranty card, work photos aur PDF documents upload karein.</p>
 
-            ${canUpload ? `
-              <label><strong>Document Category</strong></label>
-              <select data-document-category="${safe(assignment.id)}"
-                style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
-                ${categoryOptions}
-              </select>
+        ${canUpload ? `
+          <label><strong>Document Category</strong></label>
+          <select data-document-category="${safe(assignment.id)}"
+            style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+            ${categoryOptions}
+          </select>
 
-              <label><strong>Select Multiple Photos / PDF Files</strong></label>
-              <input type="file" multiple
-                accept="image/jpeg,image/png,image/webp,application/pdf"
-                data-document-files="${safe(assignment.id)}"
-                style="display:block;width:100%;margin:10px 0;">
+          <label><strong>Select Multiple Photos / PDF Files</strong></label>
+          <input type="file" multiple
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            data-document-files="${safe(assignment.id)}"
+            style="display:block;width:100%;margin:10px 0;">
 
-              <button type="button" class="btn btn-primary"
-                data-upload-assignment="${safe(assignment.id)}"
-                data-complaint-id="${safe(assignment.complaint_id)}">
-                Upload Selected Files
-              </button>
+          <button type="button" class="btn btn-primary"
+            data-upload-assignment="${safe(assignment.id)}"
+            data-complaint-id="${safe(assignment.complaint_id)}">
+            Upload Selected Files
+          </button>
 
-              <p data-upload-message="${safe(assignment.id)}"></p>
-            ` : `
-              <p>
-                Upload disabled. Report submitted or
-                waiting for Admin verification.
-              </p>
-            `}
+          <p data-upload-message="${safe(assignment.id)}"></p>
+        ` : `
+          <p>Upload disabled. Report submitted or waiting for Admin verification.</p>
+        `}
 
-            <div data-document-list="${safe(assignment.id)}">
-              Loading documents...
-            </div>
-          </section>
-        </article>
-      `;
+        <div data-document-list="${safe(assignment.id)}">
+          Loading documents...
+        </div>
+      </section>
+    </div>
+  </details>
+`;
+
     }).join("");
 
     await Promise.all(
