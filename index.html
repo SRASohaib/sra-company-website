@@ -633,15 +633,29 @@ function closeServiceDetails(){
   document.body.style.overflow="";
 }
 
-document.querySelectorAll(".service-card[data-service]").forEach(card=>{
-  card.addEventListener("click",()=>{
-    openServiceDetails(card.dataset.service);
-  });
+const ratePageTabs = {
+  repair: "repair",
+  gas: "gas",
+  parts: "parts",
+  installation: "install",
+  regular: "service",
+  amc: "amc"
+};
 
-  card.addEventListener("keydown",event=>{
-    if(event.key==="Enter" || event.key===" "){
+document.querySelectorAll(".service-card[data-service]").forEach(card => {
+  function openRatePage() {
+    const tab = ratePageTabs[card.dataset.service];
+    if (tab) {
+      window.location.href = "rates.html?tab=" + tab;
+    }
+  }
+
+  card.addEventListener("click", openRatePage);
+
+  card.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      openServiceDetails(card.dataset.service);
+      openRatePage();
     }
   });
 });
