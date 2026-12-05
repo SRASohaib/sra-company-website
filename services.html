@@ -1,1 +1,687 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Services | SRA COMPANY</title><link rel="stylesheet" href="style.css"></head><body><div id="site-header"></div><main><section class="page-hero"><span class="eyebrow">SRA SERVICE & SUPPORT</span><h1>We look after your<br><em>water purifier.</em></h1><p>From installation to regular maintenance, support is built into your subscription.</p></section><section class="section"><div class="service-list"><article class="service-row"><div class="service-photo service-one"></div><div><span class="eyebrow">01 / INSTALLATION</span><h2>Start with confidence.</h2><p>Purifier product price and standard installation fee are ₹0 under the subscription offer, subject to service-area confirmation.</p></div></article><article class="service-row reverse"><div class="service-photo service-two"></div><div><span class="eyebrow">02 / MAINTENANCE</span><h2>Regular care, included.</h2><p>Routine checkups, external candle changes and covered internal components are included for normal failures under your active plan.</p></div></article><article class="service-row"><div class="service-photo service-three"></div><div><span class="eyebrow">03 / CUSTOMER SUPPORT</span><h2>Help when you need it.</h2><p>Submit a complaint online with your details and issue. Our team will review the request and contact you.</p></div></article></div><div class="policy-panel"><h3>Fair and transparent damage policy</h3><p>Only customer-caused physical damage to plastic body, cover or casing may be chargeable. A technician must inspect and record evidence, and Admin approval is required. The customer will be informed of any approved charge before work begins.</p></div><div class="center space-top"><a class="btn btn-primary" href="complaint.html">Register a Complaint →</a></div></section></main><div id="site-footer"></div><script src="config.js"></script><script src="common.js"></script></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Home Appliance Repair & Services | SRA COMPANY</title>
+  <meta name="description" content="SRA COMPANY provides multi-brand AC, refrigerator, washing machine, microwave, deep freezer, air cooler and RO repair, installation, servicing and AMC support in Godda, Sahibganj and Pakur.">
+
+  <meta name="keywords" content="AC Repair Godda, Fridge Repair Godda, Washing Machine Repair Sahibganj, AC Installation Pakur, Deep Freezer Repair, Cooler Repair, RO Service, Home Appliance AMC, SRA COMPANY">
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .sra-services {
+      --navy: #102746;
+      --blue: #1769d2;
+      --light: #f2f7ff;
+      --ink: #172b45;
+      color: var(--ink);
+      font-family: Arial, sans-serif;
+    }
+
+    .sra-services * {
+      box-sizing: border-box;
+    }
+
+    .sra-hero {
+      position: relative;
+      overflow: hidden;
+      padding: 75px 22px;
+      background: linear-gradient(120deg, #0b1f3a, #124d91 65%, #1978d2);
+      color: white;
+      text-align: center;
+    }
+
+    .sra-hero:before {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border: 1px solid #ffffff25;
+      border-radius: 50%;
+      top: -120px;
+      right: -70px;
+    }
+
+    .sra-hero:after {
+      content: "";
+      position: absolute;
+      width: 220px;
+      height: 220px;
+      border: 1px solid #ffffff25;
+      border-radius: 50%;
+      bottom: -130px;
+      left: -60px;
+    }
+
+    .sra-hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 850px;
+      margin: auto;
+    }
+
+    .sra-tag {
+      display: inline-block;
+      padding: 9px 16px;
+      border: 1px solid #ffffff55;
+      border-radius: 30px;
+      color: #e5f2ff;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+    }
+
+    .sra-hero h1 {
+      color: white;
+      font-size: clamp(32px, 5vw, 53px);
+      line-height: 1.15;
+      margin: 22px 0 16px;
+    }
+
+    .sra-hero h1 span {
+      color: #8dc7ff;
+    }
+
+    .sra-hero p {
+      max-width: 680px;
+      margin: auto;
+      color: #e2edfa;
+      font-size: 17px;
+      line-height: 1.8;
+    }
+
+    .sra-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 13px;
+      margin-top: 30px;
+    }
+
+    .sra-btn {
+      display: inline-block;
+      padding: 14px 23px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+      transition: .25s;
+    }
+
+    .sra-btn-primary {
+      background: #fff;
+      color: #124b89;
+    }
+
+    .sra-btn-outline {
+      border: 1px solid #ffffffaa;
+      color: white;
+    }
+
+    .sra-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 22px #06172d35;
+    }
+
+    .sra-section {
+      padding: 65px 20px;
+    }
+
+    .sra-container {
+      max-width: 1120px;
+      margin: auto;
+    }
+
+    .sra-heading {
+      text-align: center;
+      max-width: 720px;
+      margin: 0 auto 38px;
+    }
+
+    .sra-heading small {
+      color: var(--blue);
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .sra-heading h2 {
+      color: var(--navy);
+      font-size: clamp(27px, 4vw, 37px);
+      margin: 12px 0;
+    }
+
+    .sra-heading p {
+      color: #617187;
+      line-height: 1.7;
+      margin: 0;
+    }
+
+    .sra-service-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+
+    .sra-card {
+      background: white;
+      border: 1px solid #e5edf7;
+      border-radius: 15px;
+      padding: 25px 22px;
+      box-shadow: 0 7px 24px #1027460b;
+      transition: .25s;
+    }
+
+    .sra-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 14px 32px #10274618;
+      border-color: #b8d7fa;
+    }
+
+    .sra-icon {
+      width: 58px;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: #eaf3ff;
+      font-size: 29px;
+      margin-bottom: 18px;
+    }
+
+    .sra-card h3 {
+      color: var(--navy);
+      font-size: 20px;
+      margin: 0 0 10px;
+    }
+
+    .sra-card p {
+      color: #64748b;
+      font-size: 14px;
+      line-height: 1.75;
+      min-height: 74px;
+      margin: 0 0 18px;
+    }
+
+    .sra-card a {
+      color: var(--blue);
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .sra-card a:hover {
+      text-decoration: underline;
+    }
+
+    .sra-soft {
+      background: var(--light);
+    }
+
+    .sra-benefit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 17px;
+    }
+
+    .sra-benefit {
+      background: white;
+      border: 1px solid #e3ebf5;
+      border-radius: 13px;
+      padding: 23px 17px;
+      text-align: center;
+    }
+
+    .sra-benefit strong {
+      display: block;
+      color: var(--navy);
+      margin: 10px 0 7px;
+    }
+
+    .sra-benefit p {
+      color: #65758a;
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .sra-highlight {
+      display: grid;
+      grid-template-columns: 1.1fr .9fr;
+      gap: 30px;
+      align-items: center;
+      background: linear-gradient(120deg, #102746, #174f8d);
+      color: white;
+      padding: 38px;
+      border-radius: 18px;
+    }
+
+    .sra-highlight h2 {
+      color: white;
+      font-size: 29px;
+      margin: 0 0 13px;
+    }
+
+    .sra-highlight p {
+      color: #dbeafe;
+      line-height: 1.8;
+    }
+
+    .sra-highlight ul {
+      color: #e7f2ff;
+      line-height: 2;
+      padding-left: 20px;
+    }
+
+    .sra-highlight .sra-btn {
+      background: white;
+      color: #124b89;
+      margin-top: 10px;
+    }
+
+    .sra-areas {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 13px;
+      margin-top: 25px;
+    }
+
+    .sra-area {
+      background: #eaf3ff;
+      color: #174d89;
+      border: 1px solid #cfe3fb;
+      padding: 13px 23px;
+      border-radius: 30px;
+      font-weight: bold;
+    }
+
+    .sra-note {
+      max-width: 850px;
+      margin: 25px auto 0;
+      color: #6b7788;
+      font-size: 13px;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    .sra-bottom {
+      background: #eaf3ff;
+      padding: 48px 20px;
+      text-align: center;
+    }
+
+    .sra-bottom h2 {
+      color: var(--navy);
+      font-size: 29px;
+      margin: 0 0 12px;
+    }
+
+    .sra-bottom p {
+      color: #5d6e83;
+      line-height: 1.7;
+    }
+
+    .sra-bottom .sra-btn-primary {
+      background: #1769d2;
+      color: white;
+    }
+
+    @media(max-width: 850px) {
+      .sra-service-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .sra-benefit-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .sra-highlight {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media(max-width: 560px) {
+      .sra-hero {
+        padding: 58px 18px;
+      }
+
+      .sra-hero p {
+        font-size: 15px;
+      }
+
+      .sra-section {
+        padding: 48px 15px;
+      }
+
+      .sra-service-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .sra-benefit-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .sra-card p {
+        min-height: auto;
+      }
+
+      .sra-highlight {
+        padding: 25px 20px;
+      }
+
+      .sra-highlight h2 {
+        font-size: 25px;
+      }
+
+      .sra-btn {
+        width: 100%;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div id="site-header"></div>
+
+<main class="sra-services">
+
+  <section class="sra-hero">
+    <div class="sra-hero-inner">
+      <span class="sra-tag">SRA COMPANY • HOME APPLIANCE SERVICES</span>
+
+      <h1>
+        Complete Home Appliance
+        <span>Care & Repair Services</span>
+      </h1>
+
+      <p>
+        AC se lekar Refrigerator, Washing Machine aur RO tak —
+        aapke ghar ke zaroori appliances ke liye repair,
+        installation, servicing aur maintenance support.
+      </p>
+
+      <div class="sra-actions">
+        <a class="sra-btn sra-btn-primary" href="booking.html">
+          Book a Service →
+        </a>
+        <a class="sra-btn sra-btn-outline" href="contact.html">
+          Contact Our Team
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sra-section">
+    <div class="sra-container">
+
+      <div class="sra-heading">
+        <small>What We Service</small>
+        <h2>One Company, Multiple Appliance Services</h2>
+        <p>
+          Home aur business use ke appliances ke liye
+          professional service support. Apni requirement ke
+          according service select karein.
+        </p>
+      </div>
+
+      <div class="sra-service-grid">
+
+        <article class="sra-card">
+          <div class="sra-icon">❄️</div>
+          <h3>AC Repair & Installation</h3>
+          <p>
+            Split aur Window AC ki repair, installation,
+            servicing, cooling check aur maintenance support.
+          </p>
+          <a href="booking.html">Book AC Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🧊</div>
+          <h3>Refrigerator & Fridge</h3>
+          <p>
+            Single door, double door aur other refrigerator
+            models ke liye repair, installation aur servicing.
+          </p>
+          <a href="booking.html">Book Refrigerator Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🧺</div>
+          <h3>Washing Machine</h3>
+          <p>
+            Front load, top load, semi-automatic aur fully
+            automatic washing machine service support.
+          </p>
+          <a href="booking.html">Book Washing Machine Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🍲</div>
+          <h3>Microwave Oven</h3>
+          <p>
+            Microwave oven inspection, repair aur
+            maintenance support as per appliance condition.
+          </p>
+          <a href="booking.html">Book Microwave Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🏭</div>
+          <h3>Deep Freezer</h3>
+          <p>
+            Deep freezer repair, installation, cooling
+            inspection aur servicing support.
+          </p>
+          <a href="booking.html">Book Deep Freezer Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🌬️</div>
+          <h3>Air Cooler</h3>
+          <p>
+            Air cooler repair, installation, cleaning,
+            maintenance aur seasonal servicing.
+          </p>
+          <a href="booking.html">Book Cooler Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">💧</div>
+          <h3>Water Purifier & RO</h3>
+          <p>
+            RO installation, repair, filter replacement,
+            servicing aur maintenance support.
+          </p>
+          <a href="booking.html">Book RO Service →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🔧</div>
+          <h3>General Appliance Support</h3>
+          <p>
+            Other household appliance service enquiries.
+            Availability aur repair feasibility inspection
+            ke baad confirm ki jayegi.
+          </p>
+          <a href="contact.html">Ask for Assistance →</a>
+        </article>
+
+        <article class="sra-card">
+          <div class="sra-icon">🛠️</div>
+          <h3>Installation & Maintenance</h3>
+          <p>
+            Selected appliances ke liye installation,
+            routine check-up aur maintenance assistance.
+          </p>
+          <a href="booking.html">Request Service →</a>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="sra-section sra-soft">
+    <div class="sra-container">
+
+      <div class="sra-heading">
+        <small>Why Choose SRA COMPANY</small>
+        <h2>Service Made Simple</h2>
+        <p>
+          Hamara focus hai clear communication, convenient
+          booking aur customer ko service process ki proper
+          information dena.
+        </p>
+      </div>
+
+      <div class="sra-benefit-grid">
+
+        <div class="sra-benefit">
+          <div class="sra-icon" style="margin:auto;">📱</div>
+          <strong>Easy Online Booking</strong>
+          <p>Website se service request submit karein.</p>
+        </div>
+
+        <div class="sra-benefit">
+          <div class="sra-icon" style="margin:auto;">🔍</div>
+          <strong>Clear Inspection</strong>
+          <p>Problem aur required work ki information paayein.</p>
+        </div>
+
+        <div class="sra-benefit">
+          <div class="sra-icon" style="margin:auto;">🤝</div>
+          <strong>Customer Support</strong>
+          <p>Service request ke liye team se sampark karein.</p>
+        </div>
+
+        <div class="sra-benefit">
+          <div class="sra-icon" style="margin:auto;">📋</div>
+          <strong>Service Updates</strong>
+          <p>Apni service request ka reference number sambhal kar rakhein.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="sra-section">
+    <div class="sra-container">
+
+      <div class="sra-highlight">
+        <div>
+          <span class="sra-tag">ANNUAL MAINTENANCE SUPPORT</span>
+          <h2>Take Better Care of Your Appliances</h2>
+          <p>
+            Regular maintenance se appliances ki condition
+            par nazar rakhne aur problems ko samay par identify
+            karne mein madad mil sakti hai.
+          </p>
+          <a class="sra-btn" href="plans.html">
+            Explore AMC Plans →
+          </a>
+        </div>
+
+        <div>
+          <h3>AMC & Maintenance Enquiries</h3>
+          <ul>
+            <li>Appliance maintenance plans</li>
+            <li>Routine servicing options</li>
+            <li>Plan details and service terms</li>
+            <li>Customer assistance for enquiries</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="sra-section sra-soft">
+    <div class="sra-container">
+
+      <div class="sra-heading">
+        <small>Customer Assistance</small>
+        <h2>Appliance Insurance Assistance</h2>
+        <p>
+          Appliance insurance ya extended warranty se
+          related general assistance aur enquiry ke liye
+          hamari team se contact karein. Coverage, eligibility
+          aur claim approval concerned insurer ya provider
+          ke terms par depend karte hain.
+        </p>
+
+        <div class="sra-actions">
+          <a class="sra-btn sra-btn-primary" href="contact.html">
+            Enquire Now →
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="sra-section">
+    <div class="sra-container">
+
+      <div class="sra-heading">
+        <small>Our Service Locations</small>
+        <h2>Serving Customers Across Nearby Areas</h2>
+        <p>
+          SRA COMPANY ke service enquiries ke liye
+          in locations mein sampark karein.
+          Availability aur visit confirmation location
+          aur service requirement ke according hogi.
+        </p>
+
+        <div class="sra-areas">
+          <span class="sra-area">📍 Godda</span>
+          <span class="sra-area">📍 Sahibganj</span>
+          <span class="sra-area">📍 Pakur</span>
+        </div>
+
+        <p class="sra-note">
+          Service availability, visit schedule, inspection,
+          parts aur charges ki details booking ke samay
+          confirm ki jayengi.
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="sra-bottom">
+    <div class="sra-container">
+      <h2>Need Help With Your Home Appliance?</h2>
+      <p>
+        Apni service requirement submit karein.
+        SRA COMPANY ki team aapki request review karegi.
+      </p>
+
+      <div class="sra-actions">
+        <a class="sra-btn sra-btn-primary" href="booking.html">
+          Book a Service →
+        </a>
+        <a class="sra-btn sra-btn-outline"
+           style="background:#102746;color:white;"
+           href="complaint.html">
+          Register a Complaint
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="site-footer"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+
+</body>
+</html>
