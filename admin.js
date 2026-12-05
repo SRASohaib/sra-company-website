@@ -31,7 +31,9 @@ let stock = [];
 let purchases = [];
 let movements = [];
 let assignments = [];
-let assignmentLogs = [];
+let assignmentLogs = []
+let technicianReports = [];
+let serviceDocuments = [];
 let warrantyClaims = [];
 let partRecords = [];
 
@@ -249,6 +251,38 @@ async function loadAssignments() {
   assignments = assignmentResult.data || [];
   assignmentLogs = logResult.data || [];
 }
+async function loadAdminReportsAndDocuments() {
+  const [reportResult, documentResult] = await Promise.all([
+    db.from("technician_reports").select("*"),
+    db.from("service_documents")
+      .select("*")
+      .order("created_at", { ascending: false })
+  ]);
+
+  if (reportResult.error) throw reportResult.error;
+  if (documentResult.error) throw documentResult.error;
+
+  technicianReports = reportResult.data || [];
+  serviceDocuments = documentResult.data || [];
+
+  serviceDocuments = await Promise.all(
+    serviceDocuments.map(async file => {
+      try {
+        const { data, error } = await db.storage
+          .from("sra-service-documents")
+          .createSignedUrl(file.storage_path, 3600);
+
+        return {
+          ...file,
+          signed_url: error ? null : data?.signedUrl || null
+        };
+      } catch (error) {
+        return { ...file, signed_url: null };
+      }
+    })
+  );
+}
+
 
 async function assignTechnician(complaintId) {
   const select = $(`assign-technician-${complaintId}`);
