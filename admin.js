@@ -442,7 +442,7 @@ function renderDashboardRecent() {
 
     return `
       <tr>
-        <td>${safe(String(item.id).slice(0, 8))}</td>
+        <td>${safe(item.call_number || "—")}</td>
         <td>${safe(item.customer_name)}</td>
         <td>${safe(item.phone)}</td>
         <td>${safe(item.issue_type)}</td>
@@ -681,7 +681,7 @@ function renderComplaints() {
     return `
       <tr>
         <td>${safe(formatDate(item.created_at))}</td>
-<td>${safe(item.id)}</td>
+<td>${safe(item.call_number || "—")}</td>
 <td>${safe(item.customer_name)}</td>
         <td><a href="tel:${safe(item.phone)}">${safe(item.phone)}</a></td>
         <td>${safe(item.issue_type)}</td>
