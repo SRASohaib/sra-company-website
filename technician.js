@@ -209,8 +209,73 @@ async function loadAssignments() {
         `<option value="${safe(value)}">${safe(label)}</option>`
       ).join("");
 
+      const reportForm = assignment.status === "in_progress" ? `
+        <section style="margin-top:20px;padding:16px;border:1px solid #cbd5e1;border-radius:10px;">
+          <h3>Service Work Report</h3>
+          <p>Repair complete karne ke baad report bhariye aur Admin verification ke liye submit kijiye.</p>
+
+          <form data-work-report="${safe(assignment.id)}">
+
+            <label><strong>Work Performed / Repair Details *</strong></label>
+            <textarea name="work_performed" required rows="4"
+              placeholder="Kya checking aur repair kiya? Details likhiye."
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;"></textarea>
+
+            <label><strong>Service Result *</strong></label>
+            <select name="service_result" required
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+              <option value="">Select result</option>
+              <option value="repaired_working">Repaired - Working Properly</option>
+              <option value="part_replaced">Part Replaced - Working</option>
+              <option value="temporary_solution">Temporary Solution</option>
+              <option value="not_repaired">Not Repaired</option>
+              <option value="customer_declined">Customer Declined Repair</option>
+              <option value="needs_follow_up">Further Visit Required</option>
+            </select>
+
+            <label><strong>Parts Used (Part name and quantity)</strong></label>
+            <textarea name="parts_used" rows="3"
+              placeholder="Example: Capacitor - 1, Wire - 2"
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;"></textarea>
+
+            <label><strong>Labour Charge (₹)</strong></label>
+            <input name="labour_charge" type="number" min="0" step="0.01" value="0"
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+
+            <label><strong>Parts Charge (₹)</strong></label>
+            <input name="parts_charge" type="number" min="0" step="0.01" value="0"
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+
+            <label><strong>Payment Status *</strong></label>
+            <select name="payment_status" required
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+              <option value="">Select payment status</option>
+              <option value="paid">Paid</option>
+              <option value="partial">Partially Paid</option>
+              <option value="pending">Payment Pending</option>
+              <option value="not_applicable">No Payment Required</option>
+            </select>
+
+            <label><strong>Amount Received (₹)</strong></label>
+            <input name="payment_amount" type="number" min="0" step="0.01" value="0"
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+
+            <label><strong>Customer Remarks</strong></label>
+            <textarea name="customer_remarks" rows="3"
+              placeholder="Customer feedback ya remarks"
+              style="display:block;width:100%;padding:10px;margin:8px 0 14px;"></textarea>
+
+            <button type="submit" class="btn btn-primary">
+              Submit for Admin Verification
+            </button>
+
+            <p data-report-message="${safe(assignment.id)}"></p>
+          </form>
+        </section>
+      ` : "";
+
       return `
-        <article class="tech-assignment" style="margin-bottom:22px;">
+        <article class="tech-assignment" style="margin-bottom:22px;padding:16px;border:1px solid #ddd;border-radius:12px;">
           <h3>${safe(appliance || "Service Complaint")}</h3>
 
           <p><strong>Complaint ID:</strong> ${safe(assignment.complaint_id)}</p>
@@ -224,6 +289,7 @@ async function loadAssignments() {
           </p>
 
           ${action}
+          ${reportForm}
 
           <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
             <h3>Photos & Documents</h3>
@@ -276,6 +342,113 @@ async function loadAssignments() {
     console.error("Assignment loading error:", error);
     container.innerHTML = "<p>Assignments load nahi ho paaye.</p>";
     message("technician-status", error.message, true);
+  }
+}
+
+async function submitWorkReport(form, assignmentId) {
+  const statusEl = document.querySelector(
+    `[data-report-message="${assignmentId}"]`
+  );
+
+  const button = form.querySelector('button[type="submit"]');
+
+  const getValue = (name) =>
+    form.elements.namedItem(name)?.value?.trim() || "";
+
+  const workPerformed = getValue("work_performed");
+  const serviceResult = getValue("service_result");
+  const partsUsed = getValue("parts_used");
+  const paymentStatus = getValue("payment_status");
+  const customerRemarks = getValue("customer_remarks");
+
+  const labourCharge = Number(getValue("labour_charge") || 0);
+  const partsCharge = Number(getValue("parts_charge") || 0);
+  const paymentAmount = Number(getValue("payment_amount") || 0);
+
+  if (!workPerformed || !serviceResult || !paymentStatus) {
+    statusEl.textContent = "Required fields bhariye.";
+    statusEl.style.color = "#dc2626";
+    return;
+  }
+
+  if (
+    !Number.isFinite(labourCharge) ||
+    !Number.isFinite(partsCharge) ||
+    !Number.isFinite(paymentAmount) ||
+    labourCharge < 0 ||
+    partsCharge < 0 ||
+    paymentAmount < 0
+  ) {
+    statusEl.textContent = "Charges aur payment amount sahi bhariye.";
+    statusEl.style.color = "#dc2626";
+    return;
+  }
+
+  button.disabled = true;
+  statusEl.textContent = "Report submit ho rahi hai...";
+  statusEl.style.color = "inherit";
+
+  try {
+    const { data: existingReport, error: checkError } = await db
+      .from("technician_reports")
+      .select("id, status")
+      .eq("assignment_id", assignmentId)
+      .eq("technician_id", currentUser.id)
+      .maybeSingle();
+
+    if (checkError) throw checkError;
+
+    if (!existingReport) {
+      const reportData = {
+        work_performed: workPerformed,
+        service_result: serviceResult,
+        parts_used: partsUsed,
+        labour_charge: labourCharge,
+        parts_charge: partsCharge,
+        total_charge: labourCharge + partsCharge,
+        payment_status: paymentStatus,
+        payment_amount: paymentAmount,
+        customer_remarks: customerRemarks,
+        submitted_by_employee: technicianProfile?.employee_id || null,
+        report_created_at: new Date().toISOString()
+      };
+
+      const { error: insertError } = await db
+        .from("technician_reports")
+        .insert({
+          assignment_id: assignmentId,
+          complaint_id: form.dataset.complaintId,
+          technician_id: currentUser.id,
+          report_data: reportData,
+          status: "submitted"
+        });
+
+      if (insertError) throw insertError;
+    }
+
+    const { data: submitResult, error: submitError } = await db.rpc(
+      "sra_technician_submit_assignment",
+      { p_assignment_id: assignmentId }
+    );
+
+    if (submitError) throw submitError;
+    if (submitResult !== true) {
+      throw new Error("Report Admin verification ke liye submit nahi ho paayi.");
+    }
+
+    statusEl.textContent = "Report successfully Admin verification ke liye submit ho gayi.";
+    statusEl.style.color = "#15803d";
+
+    await loadAssignments();
+
+  } catch (error) {
+    console.error("Work report submission error:", error);
+
+    statusEl.textContent =
+      `Submission error: ${error.message}. Agar report save ho chuki hai, dobara submit karne par system verification process retry karega.`;
+
+    statusEl.style.color = "#dc2626";
+    button.disabled = false;
   }
 }
 
@@ -407,11 +580,9 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
         ? file.name.split(".").pop().toLowerCase()
         : "file";
 
-      const uniqueName =
-        `${crypto.randomUUID()}.${extension}`;
+      const uniqueName = `${crypto.randomUUID()}.${extension}`;
 
-      const storagePath =
-        `${complaintId}/${assignmentId}/${uniqueName}`;
+      const storagePath = `${complaintId}/${assignmentId}/${uniqueName}`;
 
       const { error: uploadError } = await db.storage
         .from(BUCKET)
@@ -445,8 +616,7 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
 
     fileInput.value = "";
 
-    statusEl.textContent =
-      `${uploadedCount} file(s) successfully upload ho gayi.`;
+    statusEl.textContent = `${uploadedCount} file(s) successfully upload ho gayi.`;
     statusEl.style.color = "#15803d";
 
     await loadAssignmentDocuments(assignmentId);
@@ -509,6 +679,15 @@ function setupEvents() {
 
   $("technician-logout")
     .addEventListener("click", technicianLogout);
+
+  $("technician-assignment-list")
+    .addEventListener("submit", event => {
+      const form = event.target.closest("[data-work-report]");
+      if (!form) return;
+
+      event.preventDefault();
+      submitWorkReport(form, form.dataset.workReport);
+    });
 
   $("technician-assignment-list")
     .addEventListener("click", event => {
