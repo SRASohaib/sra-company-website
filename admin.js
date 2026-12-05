@@ -20,6 +20,7 @@ const $ = id => document.getElementById(id);
 
 let currentUserId = null;
 let currentView = "open";
+let dashboardFilter = "all";
 
 let records = [];
 let requests = [];
@@ -99,8 +100,8 @@ function inventoryNote(message, isError = false) {
 }
 
 function showDashboard(show) {
-  $("admin-login").hidden = show;
-  $("admin-dashboard").hidden = !show;
+  if ($("admin-login")) $("admin-login").hidden = show;
+  if ($("admin-dashboard")) $("admin-dashboard").hidden = !show;
 }
 
 function downloadCSV(filename, rows) {
@@ -142,6 +143,7 @@ function downloadCSV(filename, rows) {
 
 function showSection(section) {
   const sections = {
+    dashboard: "dashboard-section",
     complaints: "complaints-section",
     requests: "requests-section",
     technicians: "technicians-section",
@@ -154,22 +156,33 @@ function showSection(section) {
     if (element) element.hidden = key !== section;
   });
 
-  $("complaints-tab").classList.toggle("active", section === "complaints");
-  $("requests-tab").classList.toggle("active", section === "requests");
-  $("technicians-tab").classList.toggle("active", section === "technicians");
-  $("inventory-tab").classList.toggle("active", section === "inventory");
+  const tabs = {
+    dashboard: "dashboard-tab",
+    complaints: "complaints-tab",
+    requests: "requests-tab",
+    technicians: "technicians-tab",
+    inventory: "inventory-tab",
+    settings: "settings-tab"
+  };
 
-  const settingsTab = $("settings-tab");
-  if (settingsTab) {
-    settingsTab.classList.toggle("active", section === "settings");
-  }
+  Object.entries(tabs).forEach(([key, id]) => {
+    const element = $(id);
+    if (element) element.classList.toggle("active", key === section);
+  });
+
+  if (section === "dashboard") renderDashboard();
 }
 
 function switchComplaintView(view) {
   currentView = view;
 
-  $("open-tab").classList.toggle("active", view === "open");
-  $("all-tab").classList.toggle("active", view === "all");
+  if ($("open-tab")) {
+    $("open-tab").classList.toggle("active", view === "open");
+  }
+
+  if ($("all-tab")) {
+    $("all-tab").classList.toggle("active", view === "all");
+  }
 
   renderComplaints();
 }
@@ -189,20 +202,226 @@ function showInventoryPanel(panel) {
 
 
 /* =========================
+   DASHBOARD
+========================= */
+
+function normalizeStatus(value) {
+  return String(value || "")
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, "_");
+}
+
+function getAssignmentComplaintId(item) {
+  return item.complaint_id || item.complaint || null;
+}
+
+function getAssignmentsForComplaint(complaintId) {
+  return assignments.filter(item =>
+    String(getAssignmentComplaintId(item)) === String(complaintId)
+  );
+}
+
+function getLatestAssignment(complaintId) {
+  const items = getAssignmentsForComplaint(complaintId);
+
+  if (!items.length) return null;
+
+  return items.sort((a, b) =>
+    new Date(b.created_at || 0) - new Date(a.created_at || 0)
+  )[0];
+}
+
+function getComplaintDashboardStatus(complaint) {
+  const complaintStatus = normalizeStatus(complaint.status);
+  const related = getAssignmentsForComplaint(complaint.id);
+
+  if (
+    complaintStatus === "closed" ||
+    complaintStatus === "completed"
+  ) {
+    return "closed";
+  }
+
+  if (complaintStatus === "reopened") {
+    return "reopened";
+  }
+
+  if (!related.length) return "new";
+
+  const latest = getLatestAssignment(complaint.id);
+  const status = normalizeStatus(latest?.status);
+
+  if (["completed", "complete", "resolved"].includes(status)) {
+    return "completed";
+  }
+
+  if (["in_progress", "inprogress", "working"].includes(status)) {
+    return "in_progress";
+  }
+
+  if (["pending", "on_hold", "onhold"].includes(status)) {
+    return "pending";
+  }
+
+  if (["reopened", "re_opened"].includes(status)) {
+    return "reopened";
+  }
+
+  if (["assigned", "accepted"].includes(status)) {
+    return "assigned";
+  }
+
+  return "assigned";
+}
+
+function dashboardMatches(complaint, filter) {
+  if (filter === "all") return true;
+
+  return getComplaintDashboardStatus(complaint) === filter;
+}
+
+function setDashboardCount(id, value) {
+  const element = $(id);
+  if (element) element.textContent = value;
+}
+
+function renderDashboard() {
+  if (!$("dashboard-section")) return;
+
+  const counts = {
+    all: records.length,
+    new: 0,
+    assigned: 0,
+    in_progress: 0,
+    pending: 0,
+    completed: 0,
+    closed: 0,
+    reopened: 0
+  };
+
+  records.forEach(item => {
+    const status = getComplaintDashboardStatus(item);
+
+    if (Object.prototype.hasOwnProperty.call(counts, status)) {
+      counts[status]++;
+    }
+  });
+
+  setDashboardCount("dash-total-calls", counts.all);
+  setDashboardCount("dash-new-unassigned", counts.new);
+  setDashboardCount("dash-assigned", counts.assigned);
+  setDashboardCount("dash-in-progress", counts.in_progress);
+  setDashboardCount("dash-pending", counts.pending);
+  setDashboardCount("dash-completed", counts.completed);
+  setDashboardCount("dash-closed", counts.closed);
+  setDashboardCount("dash-reopened", counts.reopened);
+
+  renderDashboardRecent();
+  renderDashboardTechnicians();
+}
+
+function renderDashboardRecent() {
+  const body = $("dashboard-recent-rows");
+  if (!body) return;
+
+  const recent = [...records]
+    .sort((a, b) =>
+      new Date(b.created_at || 0) - new Date(a.created_at || 0)
+    )
+    .slice(0, 8);
+
+  if (!recent.length) {
+    body.innerHTML =
+      '<tr><td colspan="6">No recent service calls available.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = recent.map(item => {
+    const status = getComplaintDashboardStatus(item);
+
+    return `
+      <tr>
+        <td>${safe(String(item.id).slice(0, 8))}</td>
+        <td>${safe(item.customer_name)}</td>
+        <td>${safe(item.phone)}</td>
+        <td>${safe(item.issue_type)}</td>
+        <td>${safe(status.replace(/_/g, " ").toUpperCase())}</td>
+        <td>${safe(formatDate(item.created_at))}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function renderDashboardTechnicians() {
+  const body = $("dashboard-technician-rows");
+  if (!body) return;
+
+  if (!technicians.length) {
+    body.innerHTML =
+      '<tr><td colspan="4">No technicians registered.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = technicians.map(technician => {
+    const assigned = assignments.filter(item =>
+      item.technician_id === technician.id
+    );
+
+    const active = assigned.filter(item =>
+      ["assigned", "accepted", "in_progress", "inprogress", "pending"]
+        .includes(normalizeStatus(item.status))
+    );
+
+    const completed = assigned.filter(item =>
+      ["completed", "complete", "resolved"]
+        .includes(normalizeStatus(item.status))
+    );
+
+    return `
+      <tr>
+        <td>${safe(technician.employee_id)}</td>
+        <td>${safe(technician.full_name)}</td>
+        <td>${active.length}</td>
+        <td>${completed.length}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function applyDashboardFilter(filter) {
+  dashboardFilter = filter || "all";
+  currentView = "all";
+
+  showSection("complaints");
+  switchComplaintView("all");
+  renderComplaints();
+}
+
+
+/* =========================
    COMPLAINTS
 ========================= */
 
 function renderComplaints() {
   const open = records.filter(item => item.status === "open");
 
-  $("open-count").textContent = open.length;
-  $("all-count").textContent = records.length;
+  if ($("open-count")) $("open-count").textContent = open.length;
+  if ($("all-count")) $("all-count").textContent = records.length;
 
-  const visible = currentView === "open" ? open : records;
+  let visible = currentView === "open" ? open : records;
+
+  if (dashboardFilter !== "all") {
+    visible = visible.filter(item =>
+      dashboardMatches(item, dashboardFilter)
+    );
+  }
 
   if (!visible.length) {
-    $("complaint-rows").innerHTML =
-      '<tr><td colspan="6">No complaints available.</td></tr>';
+    if ($("complaint-rows")) {
+      $("complaint-rows").innerHTML =
+        '<tr><td colspan="6">No complaints available in this category.</td></tr>';
+    }
     return;
   }
 
@@ -235,6 +454,7 @@ async function loadComplaints() {
 
   records = data || [];
   renderComplaints();
+  renderDashboard();
 }
 
 
@@ -282,11 +502,7 @@ async function createManualComplaint(event) {
   }
 
   if (payload.customer_name.length > 100) {
-    setStatus(
-      "manual-complaint-status",
-      "Customer name is too long.",
-      true
-    );
+    setStatus("manual-complaint-status", "Customer name is too long.", true);
     return;
   }
 
@@ -300,20 +516,12 @@ async function createManualComplaint(event) {
   }
 
   if (payload.address.length > 300) {
-    setStatus(
-      "manual-complaint-status",
-      "Address is too long.",
-      true
-    );
+    setStatus("manual-complaint-status", "Address is too long.", true);
     return;
   }
 
   if (payload.issue_type.length > 100) {
-    setStatus(
-      "manual-complaint-status",
-      "Issue type is too long.",
-      true
-    );
+    setStatus("manual-complaint-status", "Issue type is too long.", true);
     return;
   }
 
@@ -328,10 +536,7 @@ async function createManualComplaint(event) {
 
   if (submitButton) submitButton.disabled = true;
 
-  setStatus(
-    "manual-complaint-status",
-    "Registering complaint..."
-  );
+  setStatus("manual-complaint-status", "Registering complaint...");
 
   try {
     const { error } = await db
@@ -348,6 +553,7 @@ async function createManualComplaint(event) {
     );
 
     currentView = "open";
+    dashboardFilter = "all";
 
     try {
       await loadComplaints();
@@ -370,7 +576,6 @@ async function createManualComplaint(event) {
     if (submitButton) submitButton.disabled = false;
   }
 }
-
 
 async function closeComplaint(id) {
   if (!confirm("Are you sure you want to close this complaint?")) {
@@ -400,7 +605,9 @@ async function closeComplaint(id) {
 ========================= */
 
 function renderRequests() {
-  $("request-count").textContent = requests.length;
+  if ($("request-count")) {
+    $("request-count").textContent = requests.length;
+  }
 
   if (!requests.length) {
     $("request-rows").innerHTML =
@@ -466,6 +673,7 @@ async function loadTechnicians() {
 
   technicians = data || [];
   renderTechnicians();
+  renderDashboard();
 }
 
 async function createTechnician(event) {
@@ -489,27 +697,28 @@ async function createTechnician(event) {
 
   $("technician-status").textContent = "Creating technician account...";
 
-  const { data, error } = await db.functions.invoke(
-    "admin-create-technician",
-    { body: technicianData }
-  );
+  try {
+    const { data, error } = await db.functions.invoke(
+      "admin-create-technician",
+      { body: technicianData }
+    );
 
-  if (error) {
+    if (error) throw error;
+
+    if (data?.error) {
+      $("technician-status").textContent = data.error;
+      return;
+    }
+
+    $("technician-status").textContent =
+      `Technician created successfully. Employee ID: ${technicianData.employee_id}`;
+
+    form.reset();
+    await loadTechnicians();
+
+  } catch (error) {
     $("technician-status").textContent = error.message;
-    return;
   }
-
-  if (data?.error) {
-    $("technician-status").textContent = data.error;
-    return;
-  }
-
-  $("technician-status").textContent =
-    `Technician created successfully. Employee ID: ${technicianData.employee_id}`;
-
-  form.reset();
-
-  await loadTechnicians();
 }
 
 
@@ -527,7 +736,6 @@ async function changeAdminPassword(event) {
   const confirmPassword = formValue(form, "confirm_password");
 
   const status = $("password-change-status");
-
   if (!status) return;
 
   status.textContent = "";
@@ -561,7 +769,6 @@ async function changeAdminPassword(event) {
   }
 
   const submitButton = form.querySelector('[type="submit"]');
-
   if (submitButton) submitButton.disabled = true;
 
   try {
@@ -589,13 +796,8 @@ async function changeAdminPassword(event) {
       .eq("id", currentUserId)
       .maybeSingle();
 
-    if (
-      profileError ||
-      !profile ||
-      profile.role !== "admin"
-    ) {
-      status.textContent =
-        "Admin permission verification failed.";
+    if (profileError || !profile || profile.role !== "admin") {
+      status.textContent = "Admin permission verification failed.";
       return;
     }
 
@@ -624,13 +826,10 @@ async function changeAdminPassword(event) {
     }
 
     form.reset();
-
-    status.textContent =
-      "Admin password changed successfully.";
+    status.textContent = "Admin password changed successfully.";
 
   } catch (error) {
-    status.textContent =
-      "Password update failed: " + error.message;
+    status.textContent = "Password update failed: " + error.message;
   } finally {
     if (submitButton) submitButton.disabled = false;
   }
@@ -688,7 +887,9 @@ function getAssignmentLabel(item) {
 
 function populateAssignmentSelect(selectId, technicianId) {
   const available = assignments.filter(item => {
-    const active = ["assigned", "in_progress"].includes(item.status);
+    const active = ["assigned", "in_progress"].includes(
+      normalizeStatus(item.status)
+    );
 
     return active &&
       (!technicianId || item.technician_id === technicianId);
@@ -747,10 +948,27 @@ function populateInventorySelects() {
     );
   });
 
-  populateAssignmentSelect("issue-assignment", $("issue-technician").value);
-  populateAssignmentSelect("return-assignment", $("return-technician").value);
-  populateAssignmentSelect("defective-assignment", $("defective-technician").value);
-  populateAssignmentSelect("warranty-assignment", $("warranty-technician").value);
+  if ($("issue-technician")) {
+    populateAssignmentSelect("issue-assignment", $("issue-technician").value);
+  }
+
+  if ($("return-technician")) {
+    populateAssignmentSelect("return-assignment", $("return-technician").value);
+  }
+
+  if ($("defective-technician")) {
+    populateAssignmentSelect(
+      "defective-assignment",
+      $("defective-technician").value
+    );
+  }
+
+  if ($("warranty-technician")) {
+    populateAssignmentSelect(
+      "warranty-assignment",
+      $("warranty-technician").value
+    );
+  }
 }
 
 
@@ -805,6 +1023,7 @@ async function loadInventory() {
 
   populateInventorySelects();
   renderInventory();
+  renderDashboard();
 
   inventoryNote("Inventory records loaded successfully.");
 }
@@ -842,16 +1061,23 @@ function renderInventoryStats() {
     .filter(item => item.movement_type === "defective_return")
     .reduce((sum, item) => sum + Number(item.quantity || 0), 0);
 
-  $("inv-total-parts").textContent = parts.length;
-  $("inv-total-stock").textContent = totalStock;
-  $("inv-low-stock").textContent = lowStock;
-  $("inv-suppliers-count").textContent =
-    suppliers.filter(item => item.is_active).length;
+  if ($("inv-total-parts")) $("inv-total-parts").textContent = parts.length;
+  if ($("inv-total-stock")) $("inv-total-stock").textContent = totalStock;
+  if ($("inv-low-stock")) $("inv-low-stock").textContent = lowStock;
 
-  $("inv-outstanding-count").textContent =
-    outstanding.reduce((sum, item) => sum + item.outstanding, 0);
+  if ($("inv-suppliers-count")) {
+    $("inv-suppliers-count").textContent =
+      suppliers.filter(item => item.is_active).length;
+  }
 
-  $("inv-defective-count").textContent = defective;
+  if ($("inv-outstanding-count")) {
+    $("inv-outstanding-count").textContent =
+      outstanding.reduce((sum, item) => sum + item.outstanding, 0);
+  }
+
+  if ($("inv-defective-count")) {
+    $("inv-defective-count").textContent = defective;
+  }
 }
 
 function renderStock() {
@@ -1061,8 +1287,13 @@ function renderOutstanding() {
     `).join("")
     : '<tr><td colspan="6">No outstanding parts.</td></tr>';
 
-  $("inventory-outstanding-rows").innerHTML = html;
-  $("inventory-return-outstanding-rows").innerHTML = html;
+  if ($("inventory-outstanding-rows")) {
+    $("inventory-outstanding-rows").innerHTML = html;
+  }
+
+  if ($("inventory-return-outstanding-rows")) {
+    $("inventory-return-outstanding-rows").innerHTML = html;
+  }
 }
 
 
@@ -1147,8 +1378,10 @@ function updatePurchaseTotal() {
   const quantity = Number(formValue(form, "quantity") || 0);
   const unitCost = Number(formValue(form, "unit_cost") || 0);
 
-  $("purchase-total").value =
-    quantity > 0 ? money(quantity * unitCost) : "";
+  if ($("purchase-total")) {
+    $("purchase-total").value =
+      quantity > 0 ? money(quantity * unitCost) : "";
+  }
 }
 
 async function addInventoryPurchase(event) {
@@ -1193,7 +1426,8 @@ async function addInventoryPurchase(event) {
   }
 
   form.reset();
-  $("purchase-total").value = "";
+
+  if ($("purchase-total")) $("purchase-total").value = "";
 
   setStatus(
     "purchase-status",
@@ -1455,7 +1689,9 @@ async function refreshAll() {
 
     await loadInventory();
 
+    renderDashboard();
     note("Admin records refreshed successfully.");
+
   } catch (error) {
     note("Refresh error: " + error.message, true);
   }
@@ -1475,6 +1711,7 @@ async function checkAdminSession() {
   } = await db.auth.getSession();
 
   if (error || !session) {
+    currentUserId = null;
     showDashboard(false);
     return;
   }
@@ -1491,6 +1728,7 @@ async function checkAdminSession() {
     profile.role !== "admin"
   ) {
     await db.auth.signOut();
+    currentUserId = null;
     showDashboard(false);
     return;
   }
@@ -1551,7 +1789,6 @@ async function login(event) {
   $("login-status").textContent = "Login successful.";
 
   showDashboard(true);
-
   await refreshAll();
 }
 
@@ -1561,8 +1798,30 @@ async function login(event) {
 ========================= */
 
 function setupEvents() {
+  const loginForm = $("admin-login-form");
 
-  $("admin-login-form").addEventListener("submit", login);
+  if (loginForm) {
+    loginForm.addEventListener("submit", login);
+  }
+
+  /* Dashboard tab */
+
+  const dashboardTab = $("dashboard-tab");
+
+  if (dashboardTab) {
+    dashboardTab.addEventListener("click", () => {
+      showSection("dashboard");
+    });
+  }
+
+  /* Dashboard cards */
+
+  document.querySelectorAll("[data-dashboard-filter]")
+    .forEach(button => {
+      button.addEventListener("click", () => {
+        applyDashboardFilter(button.dataset.dashboardFilter);
+      });
+    });
 
   /* Manual Complaint Registration */
 
@@ -1575,22 +1834,34 @@ function setupEvents() {
     );
   }
 
-  $("complaints-tab").addEventListener("click", () => {
-    showSection("complaints");
-  });
+  /* Main tabs */
 
-  $("requests-tab").addEventListener("click", () => {
-    showSection("requests");
-  });
+  if ($("complaints-tab")) {
+    $("complaints-tab").addEventListener("click", () => {
+      dashboardFilter = "all";
+      showSection("complaints");
+      switchComplaintView("open");
+    });
+  }
 
-  $("technicians-tab").addEventListener("click", () => {
-    showSection("technicians");
-  });
+  if ($("requests-tab")) {
+    $("requests-tab").addEventListener("click", () => {
+      showSection("requests");
+    });
+  }
 
-  $("inventory-tab").addEventListener("click", () => {
-    showSection("inventory");
-    showInventoryPanel("overview");
-  });
+  if ($("technicians-tab")) {
+    $("technicians-tab").addEventListener("click", () => {
+      showSection("technicians");
+    });
+  }
+
+  if ($("inventory-tab")) {
+    $("inventory-tab").addEventListener("click", () => {
+      showSection("inventory");
+      showInventoryPanel("overview");
+    });
+  }
 
   /* Admin Account Settings */
 
@@ -1611,46 +1882,71 @@ function setupEvents() {
     );
   }
 
-  $("open-tab").addEventListener("click", () => {
-    switchComplaintView("open");
-  });
+  /* Complaint views */
 
-  $("all-tab").addEventListener("click", () => {
-    switchComplaintView("all");
-  });
+  if ($("open-tab")) {
+    $("open-tab").addEventListener("click", () => {
+      dashboardFilter = "all";
+      switchComplaintView("open");
+    });
+  }
 
-  $("complaint-rows").addEventListener("click", async event => {
-    const button = event.target.closest("[data-close]");
+  if ($("all-tab")) {
+    $("all-tab").addEventListener("click", () => {
+      dashboardFilter = "all";
+      switchComplaintView("all");
+    });
+  }
 
-    if (button) {
-      await closeComplaint(button.dataset.close);
-    }
-  });
+  if ($("complaint-rows")) {
+    $("complaint-rows").addEventListener("click", async event => {
+      const button = event.target.closest("[data-close]");
 
-  $("refresh-btn").addEventListener("click", refreshAll);
+      if (button) {
+        await closeComplaint(button.dataset.close);
+      }
+    });
+  }
 
-  $("logout-btn").addEventListener("click", async () => {
-    await db.auth.signOut();
+  /* Refresh */
 
-    currentUserId = null;
+  if ($("refresh-btn")) {
+    $("refresh-btn").addEventListener("click", refreshAll);
+  }
 
-    showDashboard(false);
-    note("You have signed out.");
-  });
+  /* Logout */
 
-  $("technician-create-form").addEventListener(
-    "submit",
-    createTechnician
-  );
+  if ($("logout-btn")) {
+    $("logout-btn").addEventListener("click", async () => {
+      await db.auth.signOut();
 
-  $("export-btn").addEventListener("click", () => {
-    downloadCSV("SRA-Complaints.csv", records);
-  });
+      currentUserId = null;
+      showDashboard(false);
+      note("You have signed out.");
+    });
+  }
 
-  $("export-requests-btn").addEventListener("click", () => {
-    downloadCSV("SRA-Connection-Requests.csv", requests);
-  });
+  /* Technician creation */
 
+  const technicianForm = $("technician-create-form");
+
+  if (technicianForm) {
+    technicianForm.addEventListener("submit", createTechnician);
+  }
+
+  /* CSV exports */
+
+  if ($("export-btn")) {
+    $("export-btn").addEventListener("click", () => {
+      downloadCSV("SRA-Complaints.csv", records);
+    });
+  }
+
+  if ($("export-requests-btn")) {
+    $("export-requests-btn").addEventListener("click", () => {
+      downloadCSV("SRA-Connection-Requests.csv", requests);
+    });
+  }
 
   /* Inventory sub-tabs */
 
@@ -1661,100 +1957,63 @@ function setupEvents() {
       });
     });
 
-
   /* Inventory forms */
 
-  $("inventory-part-form").addEventListener(
-    "submit",
-    addInventoryPart
-  );
+  const inventoryForms = [
+    ["inventory-part-form", addInventoryPart],
+    ["inventory-supplier-form", addInventorySupplier],
+    ["inventory-purchase-form", addInventoryPurchase],
+    ["inventory-issue-form", issueInventoryPart],
+    ["inventory-return-form", returnUnusedPart],
+    ["inventory-defective-return-form", returnDefectivePart],
+    ["inventory-warranty-form", createWarrantyClaim]
+  ];
 
-  $("inventory-supplier-form").addEventListener(
-    "submit",
-    addInventorySupplier
-  );
-
-  $("inventory-purchase-form").addEventListener(
-    "submit",
-    addInventoryPurchase
-  );
-
-  $("inventory-issue-form").addEventListener(
-    "submit",
-    issueInventoryPart
-  );
-
-  $("inventory-return-form").addEventListener(
-    "submit",
-    returnUnusedPart
-  );
-
-  $("inventory-defective-return-form").addEventListener(
-    "submit",
-    returnDefectivePart
-  );
-
-  $("inventory-warranty-form").addEventListener(
-    "submit",
-    createWarrantyClaim
-  );
-
+  inventoryForms.forEach(([id, handler]) => {
+    const form = $(id);
+    if (form) form.addEventListener("submit", handler);
+  });
 
   /* Purchase total calculation */
 
-  $("inventory-purchase-form").addEventListener(
-    "input",
-    updatePurchaseTotal
-  );
-
+  if ($("inventory-purchase-form")) {
+    $("inventory-purchase-form").addEventListener(
+      "input",
+      updatePurchaseTotal
+    );
+  }
 
   /* Assignment filters */
 
-  $("issue-technician").addEventListener("change", () => {
-    populateAssignmentSelect(
-      "issue-assignment",
-      $("issue-technician").value
-    );
-  });
+  const assignmentFilters = [
+    ["issue-technician", "issue-assignment"],
+    ["return-technician", "return-assignment"],
+    ["defective-technician", "defective-assignment"],
+    ["warranty-technician", "warranty-assignment"]
+  ];
 
-  $("return-technician").addEventListener("change", () => {
-    populateAssignmentSelect(
-      "return-assignment",
-      $("return-technician").value
-    );
-  });
+  assignmentFilters.forEach(([technicianId, assignmentId]) => {
+    const select = $(technicianId);
 
-  $("defective-technician").addEventListener("change", () => {
-    populateAssignmentSelect(
-      "defective-assignment",
-      $("defective-technician").value
-    );
+    if (select) {
+      select.addEventListener("change", () => {
+        populateAssignmentSelect(assignmentId, select.value);
+      });
+    }
   });
-
-  $("warranty-technician").addEventListener("change", () => {
-    populateAssignmentSelect(
-      "warranty-assignment",
-      $("warranty-technician").value
-    );
-  });
-
 
   /* Inventory exports */
 
-  $("inventory-export-stock-btn").addEventListener(
-    "click",
-    exportStock
-  );
+  const exports = [
+    ["inventory-export-stock-btn", exportStock],
+    ["inventory-export-movements-btn", exportMovements],
+    ["inventory-export-purchases-btn", exportPurchases]
+  ];
 
-  $("inventory-export-movements-btn").addEventListener(
-    "click",
-    exportMovements
-  );
-
-  $("inventory-export-purchases-btn").addEventListener(
-    "click",
-    exportPurchases
-  );
+  exports.forEach(([id, handler]) => {
+    const button = $(id);
+    if (button) button.addEventListener("click", handler);
+  });
 }
 
 
@@ -1767,8 +2026,10 @@ setupEvents();
 if (!configured) {
   showDashboard(false);
 
-  $("login-status").textContent =
-    "Supabase configuration missing. Check config.js.";
+  if ($("login-status")) {
+    $("login-status").textContent =
+      "Supabase configuration missing. Check config.js.";
+  }
 } else {
   checkAdminSession();
 }
