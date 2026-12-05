@@ -160,14 +160,29 @@ Rates are reference figures from published service-charge schedules and are not 
 <script src="config.js"></script>
 <script src="common.js"></script>
 <script>
-document.querySelectorAll(".rate-tabs button").forEach(button=>{
-  button.addEventListener("click",()=>{
-    document.querySelectorAll(".rate-tabs button").forEach(b=>b.classList.remove("active"));
-    document.querySelectorAll(".rate-panel").forEach(p=>p.classList.remove("active"));
-    button.classList.add("active");
-    document.getElementById(button.dataset.tab).classList.add("active");
-  });
+const tabs = document.querySelectorAll(".rate-tabs button");
+const panels = document.querySelectorAll(".rate-panel");
+
+function showTab(tabName) {
+  const selected = document.querySelector(
+    '.rate-tabs button[data-tab="' + tabName + '"]'
+  );
+
+  if (!selected) return;
+
+  tabs.forEach(button => button.classList.remove("active"));
+  panels.forEach(panel => panel.classList.remove("active"));
+
+  selected.classList.add("active");
+  document.getElementById(tabName).classList.add("active");
+}
+
+tabs.forEach(button => {
+  button.addEventListener("click", () => showTab(button.dataset.tab));
 });
+
+const requestedTab = new URLSearchParams(window.location.search).get("tab");
+showTab(requestedTab || "repair");
 </script>
 </body>
 </html>
