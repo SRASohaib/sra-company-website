@@ -214,7 +214,8 @@ async function loadAssignments() {
           <h3>Service Work Report</h3>
           <p>Repair complete karne ke baad report bhariye aur Admin verification ke liye submit kijiye.</p>
 
-          <form data-work-report="${safe(assignment.id)}">
+          <form data-work-report="${safe(assignment.id)}"
+      data-complaint-id="${safe(assignment.complaint_id)}">
 
             <label><strong>Work Performed / Repair Details *</strong></label>
             <textarea name="work_performed" required rows="4"
