@@ -824,32 +824,7 @@ async function closeComplaint(assignmentId) {
 }
 
 
-  const adminNotes = prompt("Enter Admin verification notes (optional):");
-  if (adminNotes === null) return;
-
-  if (!confirm("Confirm final verification and close this complaint?")) return;
-
-  note("Verifying report and closing complaint...");
-
-  const { data, error } = await db.rpc("sra_admin_close_assignment", {
-    p_assignment_id: assignmentId,
-    p_admin_notes: adminNotes.trim() || null
-  });
-
-  if (error) {
-    note("Could not close complaint: " + error.message, true);
-    return;
-  }
-
-  if (data !== true) {
-    note("Database did not confirm complaint closure.", true);
-    return;
-  }
-
-  await refreshAll();
-  note("Complaint verified and closed successfully.");
-}
-
+  
 
 /* =====================================================
    CONNECTION REQUESTS
