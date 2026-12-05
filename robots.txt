@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /technician.html
+Disallow: /admin.js
+Disallow: /technician.js
+Disallow: /config.js
+Disallow: /supabase/
+
+Sitemap: https://srasohaib.github.io/sra-company-website/sitemap.xml
