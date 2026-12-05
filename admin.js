@@ -681,6 +681,7 @@ function renderComplaints() {
     return `
       <tr>
         <td>${safe(formatDate(item.created_at))}</td>
+<td>${safe(item.id)}</td>
 <td>${safe(item.customer_name)}</td>
         <td><a href="tel:${safe(item.phone)}">${safe(item.phone)}</a></td>
         <td>${safe(item.issue_type)}</td>
