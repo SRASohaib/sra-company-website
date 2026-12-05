@@ -1,154 +1,125 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Technician Portal | SRA COMPANY</title>
   <link rel="stylesheet" href="style.css">
 
   <style>
-    .tech-portal {
-      max-width: 950px;
-      margin: 35px auto;
-      padding: 20px;
+    .tech-portal{max-width:1100px;margin:35px auto;padding:20px}
+    .tech-heading{text-align:center;margin-bottom:28px}
+    .tech-heading h1{margin-bottom:8px}
+    .tech-login-card,.tech-dashboard-card{
+      margin:20px auto;padding:22px;
+      border:1px solid rgba(128,128,128,.35);
+      border-radius:14px;background:var(--card,transparent)
     }
-
-    .tech-heading {
-      text-align: center;
-      margin-bottom: 28px;
+    .tech-login-card{max-width:520px}
+    .tech-login-card label{display:block;margin:15px 0}
+    .tech-login-card input{
+      display:block;box-sizing:border-box;width:100%;
+      margin-top:7px;padding:12px
     }
-
-    .tech-heading h1 {
-      margin-bottom: 8px;
+    .tech-login-card button,.tech-dashboard-card button{margin-top:12px}
+    .tech-message{min-height:22px;margin-top:12px}
+    .tech-assignment{
+      border:1px solid rgba(128,128,128,.35);
+      border-radius:12px;padding:17px;margin:16px 0
     }
-
-    .tech-login-card,
-    .tech-dashboard-card {
-      max-width: 520px;
-      margin: 20px auto;
-      padding: 25px;
-      border: 1px solid rgba(128,128,128,.35);
-      border-radius: 14px;
-      background: var(--card, transparent);
+    .tech-assignment h3{margin-top:0}
+    .tech-assignment p{overflow-wrap:anywhere}
+    .tech-topbar{
+      display:flex;justify-content:space-between;
+      align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px
     }
-
-    .tech-login-card label {
-      display: block;
-      margin: 15px 0;
+    .tech-stats-grid{
+      display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:12px;margin:18px 0
     }
-
-    .tech-login-card input {
-      display: block;
-      box-sizing: border-box;
-      width: 100%;
-      margin-top: 7px;
-      padding: 12px;
+    .tech-inventory-grid{
+      display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:12px;margin:18px 0
     }
-
-    .tech-login-card button,
-    .tech-dashboard-card button {
-      margin-top: 12px;
+    .tech-stat-card{
+      width:100%;min-width:0;text-align:left;
+      padding:16px 12px;border:1px solid rgba(128,128,128,.35);
+      border-radius:12px;background:var(--card,transparent);
+      color:inherit;cursor:pointer
     }
-
-    .tech-message {
-      min-height: 22px;
-      margin-top: 12px;
+    .tech-stat-card strong{
+      display:block;font-size:25px;margin-bottom:5px
     }
-
-    .tech-assignment {
-      border: 1px solid rgba(128,128,128,.35);
-      border-radius: 12px;
-      padding: 17px;
-      margin: 16px 0;
+    .tech-stat-card span{font-size:13px}
+    .tech-stat-card.active{
+      border:2px solid var(--primary,#2563eb)
     }
-
-    .tech-assignment h3 {
-      margin-top: 0;
+    .tech-section-title{margin-bottom:5px}
+    .tech-filter-note{font-size:13px;opacity:.8}
+    .tech-inventory-item{
+      padding:14px 0;border-bottom:1px solid rgba(128,128,128,.25)
     }
-
-    .tech-assignment p {
-      overflow-wrap: anywhere;
+    .tech-inventory-item:last-child{border-bottom:0}
+    .tech-inventory-item p{margin:6px 0}
+    .tech-small-form{
+      margin-top:12px;padding:13px;
+      border:1px solid rgba(128,128,128,.3);border-radius:10px
     }
-
-    .tech-topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 20px;
+    .tech-small-form label{display:block;margin:10px 0}
+    .tech-small-form input,.tech-small-form select,
+    .tech-small-form textarea{
+      display:block;box-sizing:border-box;width:100%;
+      padding:10px;margin-top:5px
     }
+    [hidden]{display:none!important}
 
-    [hidden] {
-      display: none !important;
+    @media(max-width:650px){
+      .tech-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .tech-inventory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .tech-portal{padding:12px}
+      .tech-dashboard-card{padding:15px}
     }
   </style>
 </head>
 
 <body class="admin-body">
-
   <div id="site-header"></div>
 
   <main class="tech-portal">
-
     <header class="tech-heading">
       <span class="eyebrow">RESTRICTED ACCESS</span>
       <h1>Technician <em>Portal</em></h1>
-      <p> SRA COMPANY Service Management </p>
+      <p>SRA COMPANY Service Management</p>
     </header>
 
-    <!-- TECHNICIAN LOGIN -->
     <section id="technician-login" class="tech-login-card">
       <h2>Technician Sign In</h2>
-      <p class="muted">
-        Login using your Employee ID and password.
-      </p>
+      <p class="muted">Login using your Employee ID and password.</p>
 
       <form id="technician-login-form">
-
         <label>
           Employee ID
-          <input
-            type="text"
-            name="employee_id"
+          <input type="text" name="employee_id"
             placeholder="Example: SRA-TECH-01"
-            autocomplete="username"
-            required
-          >
+            autocomplete="username" required>
         </label>
 
         <label>
           Password
-          <input
-            type="password"
-            name="password"
-            autocomplete="current-password"
-            required
-          >
+          <input type="password" name="password"
+            autocomplete="current-password" required>
         </label>
 
-        <button
-          type="submit"
-          class="btn btn-primary"
-          id="technician-login-button"
-        >
-          Sign In
-        </button>
+        <button type="submit" class="btn btn-primary"
+          id="technician-login-button">Sign In</button>
 
-        <p
-          id="technician-login-status"
-          class="tech-message"
-          role="status"
-          aria-live="polite"
-        ></p>
-
+        <p id="technician-login-status" class="tech-message"
+          role="status" aria-live="polite"></p>
       </form>
     </section>
 
-    <!-- TECHNICIAN DASHBOARD -->
     <section id="technician-dashboard" hidden>
-
       <div class="tech-topbar">
         <div>
           <h2 id="technician-welcome">Welcome</h2>
@@ -156,47 +127,120 @@
         </div>
 
         <div>
-          <button
-            type="button"
-            class="btn btn-outline"
-            id="technician-refresh"
-          >
-            Refresh
-          </button>
-
-          <button
-            type="button"
-            class="btn btn-ghost"
-            id="technician-logout"
-          >
-            Sign Out
-          </button>
+          <button type="button" class="btn btn-outline"
+            id="technician-refresh">Refresh</button>
+          <button type="button" class="btn btn-ghost"
+            id="technician-logout">Sign Out</button>
         </div>
       </div>
 
       <div id="technician-status" class="notice" role="status"></div>
 
-      <div class="tech-dashboard-card">
+      <!-- SERVICE CALL DASHBOARD -->
+      <section class="tech-dashboard-card">
+        <h3 class="tech-section-title">Service Calls Dashboard</h3>
+        <p class="muted">Your service call summary</p>
+
+        <div class="tech-stats-grid">
+          <button type="button" class="tech-stat-card"
+            data-call-filter="open">
+            <strong id="tech-count-open">0</strong>
+            <span>Open Calls</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-call-filter="pending">
+            <strong id="tech-count-pending">0</strong>
+            <span>Pending Calls</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-call-filter="closed">
+            <strong id="tech-count-closed">0</strong>
+            <span>Closed Calls</span>
+          </button>
+
+          <button type="button" class="tech-stat-card active"
+            data-call-filter="all">
+            <strong id="tech-count-total">0</strong>
+            <span>Total Calls</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TECHNICIAN INVENTORY DASHBOARD -->
+      <section class="tech-dashboard-card">
+        <h3 class="tech-section-title">My Inventory</h3>
+        <p class="muted">
+          Parts issued to you and their recorded status.
+          Warehouse stock is managed by Admin.
+        </p>
+
+        <div class="tech-inventory-grid">
+          <button type="button" class="tech-stat-card active"
+            data-inventory-filter="all">
+            <strong id="tech-stock-with-me">0</strong>
+            <span>Parts With Me</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-inventory-filter="issued">
+            <strong id="tech-stock-issued">0</strong>
+            <span>Total Issued</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-inventory-filter="installed">
+            <strong id="tech-stock-installed">0</strong>
+            <span>Installed / Used</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-inventory-filter="returned">
+            <strong id="tech-stock-returned">0</strong>
+            <span>Returned</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-inventory-filter="damaged">
+            <strong id="tech-stock-damaged">0</strong>
+            <span>Damaged</span>
+          </button>
+
+          <button type="button" class="tech-stat-card"
+            data-inventory-filter="warranty_sent">
+            <strong id="tech-stock-warranty">0</strong>
+            <span>Warranty Sent</span>
+          </button>
+        </div>
+
+        <div id="technician-inventory-list">
+          <p>Inventory details will appear here.</p>
+        </div>
+      </section>
+
+      <!-- ASSIGNMENTS -->
+      <section class="tech-dashboard-card">
         <h3>My Assignments</h3>
         <p class="muted">
           Only complaints assigned to your technician account will appear here.
         </p>
 
+        <p id="technician-call-filter-note" class="tech-filter-note">
+          Showing all service calls.
+        </p>
+
         <div id="technician-assignment-list">
           <p>Loading your assignments...</p>
         </div>
-      </div>
-
+      </section>
     </section>
-
   </main>
 
   <div id="site-footer"></div>
 
   <script src="config.js"></script>
   <script src="common.js"></script>
-  <script type="module" src="technician.js?v=20261205-3"></script>
-
+  <script type="module" src="technician.js?v=20261205-4"></script>
 </body>
 </html>
-
