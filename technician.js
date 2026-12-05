@@ -8,7 +8,6 @@ if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
 }
 
 const db = createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-
 const $ = (id) => document.getElementById(id);
 
 const BUCKET = "sra-service-documents";
@@ -30,11 +29,12 @@ const DOCUMENT_CATEGORIES = [
 
 let currentUser = null;
 let technicianProfile = null;
+let selectedCallFilter = "all";
+let selectedInventoryFilter = "all";
 
 function message(elementId, text, isError = false) {
   const el = $(elementId);
   if (!el) return;
-
   el.textContent = text;
   el.style.color = isError ? "#dc2626" : "inherit";
 }
@@ -63,6 +63,306 @@ function categoryName(value) {
   return DOCUMENT_CATEGORIES.find(item => item[0] === value)?.[1] || value;
 }
 
+function renderCallStats(assignments) {
+  const active = assignments.filter(item =>
+    ["assigned", "in_progress"].includes(item.status)
+  );
+
+  const pending = assignments.filter(item =>
+    ["submitted", "pending_verification"].includes(item.status)
+  );
+
+  const closed = assignments.filter(item =>
+    item.status === "closed"
+  );
+
+  $("tech-count-open").textContent = active.length;
+  $("tech-count-pending").textContent = pending.length;
+  $("tech-count-closed").textContent = closed.length;
+  $("tech-count-total").textContent = assignments.length;
+}
+
+function applyCallFilter(assignments) {
+  if (selectedCallFilter === "open") {
+    return assignments.filter(item =>
+      ["assigned", "in_progress"].includes(item.status)
+    );
+  }
+
+  if (selectedCallFilter === "pending") {
+    return assignments.filter(item =>
+      ["submitted", "pending_verification"].includes(item.status)
+    );
+  }
+
+  if (selectedCallFilter === "closed") {
+    return assignments.filter(item => item.status === "closed");
+  }
+
+  return assignments;
+}
+
+function setActiveFilter(selector, attribute, value) {
+  document.querySelectorAll(selector).forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.getAttribute(attribute) === value
+    );
+  });
+}
+
+// ===============================
+// TECHNICIAN INVENTORY
+// ===============================
+
+async function loadTechnicianInventory() {
+  const list = $("technician-inventory-list");
+  if (!list || !currentUser) return;
+
+  list.innerHTML = "<p>Loading your inventory...</p>";
+
+  try {
+    const [movementResult, recordResult] = await Promise.all([
+      db.from("inventory_movements")
+        .select("id, part_id, movement_type, quantity, assignment_id, reference_number, notes, created_at")
+        .eq("technician_id", currentUser.id)
+        .order("created_at", { ascending: false }),
+
+      db.from("technician_part_records")
+        .select("id, movement_id, assignment_id, part_id, quantity, part_status, warranty_reference, warranty_date, remarks, recorded_at")
+        .eq("technician_id", currentUser.id)
+        .order("recorded_at", { ascending: false })
+    ]);
+
+    if (movementResult.error) throw movementResult.error;
+    if (recordResult.error) throw recordResult.error;
+
+    const movements = movementResult.data || [];
+    const records = recordResult.data || [];
+
+    const partIds = [...new Set([
+      ...movements.map(row => row.part_id),
+      ...records.map(row => row.part_id)
+    ].filter(Boolean))];
+
+    let parts = [];
+
+    if (partIds.length) {
+      const { data, error } = await db
+        .from("inventory_parts")
+        .select("id, part_code, part_name, brand, appliance_type, unit")
+        .in("id", partIds);
+
+      if (error) throw error;
+      parts = data || [];
+    }
+
+    const partMap = new Map(
+      parts.map(part => [part.id, part])
+    );
+
+    const grouped = new Map();
+
+    movements.forEach(move => {
+      const key = move.part_id;
+
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          issued: 0,
+          returnedMovement: 0,
+          defectiveMovement: 0
+        });
+      }
+
+      const group = grouped.get(key);
+      const qty = Number(move.quantity || 0);
+
+      if (move.movement_type === "issue") {
+        group.issued += qty;
+      }
+
+      if (move.movement_type === "return") {
+        group.returnedMovement += qty;
+      }
+
+      if (move.movement_type === "defective_return") {
+        group.defectiveMovement += qty;
+      }
+    });
+
+    const recordTotals = new Map();
+
+    records.forEach(record => {
+      const key = record.part_id;
+
+      if (!recordTotals.has(key)) {
+        recordTotals.set(key, {
+          installed: 0,
+          returned: 0,
+          damaged: 0,
+          warranty: 0
+        });
+      }
+
+      const group = recordTotals.get(key);
+      const qty = Number(record.quantity || 0);
+
+      if (record.part_status === "installed") {
+        group.installed += qty;
+      }
+
+      if (record.part_status === "returned") {
+        group.returned += qty;
+      }
+
+      if (record.part_status === "damaged") {
+        group.damaged += qty;
+      }
+
+      if (record.part_status === "warranty_sent") {
+        group.warranty += qty;
+      }
+    });
+
+    const totals = {
+      issued: 0,
+      returned: 0,
+      installed: 0,
+      damaged: 0,
+      warranty: 0,
+      withMe: 0
+    };
+
+    grouped.forEach((group, partId) => {
+      const used = recordTotals.get(partId) || {};
+
+      totals.issued += group.issued;
+
+      totals.returned += Math.max(
+        group.returnedMovement,
+        Number(used.returned || 0)
+      );
+
+      totals.installed += Number(used.installed || 0);
+
+      totals.damaged += Math.max(
+        group.defectiveMovement,
+        Number(used.damaged || 0)
+      );
+
+      totals.warranty += Number(used.warranty || 0);
+
+      totals.withMe += Math.max(
+        0,
+        group.issued -
+        group.returnedMovement -
+        group.defectiveMovement -
+        Number(used.installed || 0)
+      );
+    });
+
+    $("tech-stock-with-me").textContent = totals.withMe;
+    $("tech-stock-issued").textContent = totals.issued;
+    $("tech-stock-installed").textContent = totals.installed;
+    $("tech-stock-returned").textContent = totals.returned;
+    $("tech-stock-damaged").textContent = totals.damaged;
+    $("tech-stock-warranty").textContent = totals.warranty;
+
+    const rows = [];
+
+    grouped.forEach((group, partId) => {
+      const part = partMap.get(partId);
+      const status = recordTotals.get(partId) || {};
+
+      const outstanding = Math.max(
+        0,
+        group.issued -
+        group.returnedMovement -
+        group.defectiveMovement -
+        Number(status.installed || 0)
+      );
+
+      rows.push({
+        part,
+        issued: group.issued,
+        outstanding,
+        returned: Math.max(
+          group.returnedMovement,
+          Number(status.returned || 0)
+        ),
+        installed: Number(status.installed || 0),
+        damaged: Math.max(
+          group.defectiveMovement,
+          Number(status.damaged || 0)
+        ),
+        warranty: Number(status.warranty || 0)
+      });
+    });
+
+    const filtered = rows.filter(row => {
+      if (selectedInventoryFilter === "issued") {
+        return row.issued > 0;
+      }
+
+      if (selectedInventoryFilter === "installed") {
+        return row.installed > 0;
+      }
+
+      if (selectedInventoryFilter === "returned") {
+        return row.returned > 0;
+      }
+
+      if (selectedInventoryFilter === "damaged") {
+        return row.damaged > 0;
+      }
+
+      if (selectedInventoryFilter === "warranty_sent") {
+        return row.warranty > 0;
+      }
+
+      return row.outstanding > 0 || row.issued > 0;
+    });
+
+    if (!filtered.length) {
+      list.innerHTML = "<p>No parts found in this category.</p>";
+      return;
+    }
+
+    list.innerHTML = filtered.map(row => {
+      const name = row.part?.part_name || "Inventory part";
+      const code = row.part?.part_code || "—";
+      const brand = row.part?.brand || "—";
+      const unit = row.part?.unit || "pcs";
+
+      return `
+        <div class="tech-inventory-item">
+          <strong>${safe(name)}</strong>
+          <p>Part Code: ${safe(code)} | Brand: ${safe(brand)}</p>
+          <p>
+            Issued: ${row.issued} ${safe(unit)} |
+            With Me: ${row.outstanding} ${safe(unit)}
+          </p>
+          <p>
+            Installed: ${row.installed} |
+            Returned: ${row.returned} |
+            Damaged: ${row.damaged} |
+            Warranty Sent: ${row.warranty}
+          </p>
+        </div>
+      `;
+    }).join("");
+
+  } catch (error) {
+    console.error("Technician inventory error:", error);
+    list.innerHTML =
+      `<p>Inventory load nahi ho paaya: ${safe(error.message)}</p>`;
+  }
+}
+
+// ===============================
+// LOGIN
+// ===============================
+
 async function technicianLogin(event) {
   event.preventDefault();
 
@@ -71,7 +371,11 @@ async function technicianLogin(event) {
   const password = form.password.value;
 
   if (!employeeId || !password) {
-    message("technician-login-status", "Employee ID aur password bhariye.", true);
+    message(
+      "technician-login-status",
+      "Employee ID aur password bhariye.",
+      true
+    );
     return;
   }
 
@@ -80,13 +384,22 @@ async function technicianLogin(event) {
   button.textContent = "Signing in...";
 
   try {
-    const { data, error } = await db.functions.invoke("technician-login", {
-      body: { employee_id: employeeId, password }
-    });
+    const { data, error } = await db.functions.invoke(
+      "technician-login",
+      {
+        body: {
+          employee_id: employeeId,
+          password
+        }
+      }
+    );
 
     if (error) throw error;
 
-    if (!data?.session?.access_token || !data?.session?.refresh_token) {
+    if (
+      !data?.session?.access_token ||
+      !data?.session?.refresh_token
+    ) {
       throw new Error(data?.error || "Login session nahi mila.");
     }
 
@@ -107,7 +420,9 @@ async function technicianLogin(event) {
 
     if (!technicianProfile || !technicianProfile.is_active) {
       await db.auth.signOut();
-      throw new Error("Technician account inactive hai. Admin se sampark karein.");
+      throw new Error(
+        "Technician account inactive hai. Admin se sampark karein."
+      );
     }
 
     showDashboard();
@@ -115,7 +430,11 @@ async function technicianLogin(event) {
 
   } catch (error) {
     console.error("Technician login error:", error);
-    message("technician-login-status", error.message || "Login failed.", true);
+    message(
+      "technician-login-status",
+      error.message || "Login failed.",
+      true
+    );
   } finally {
     button.disabled = false;
     button.textContent = "Sign In";
@@ -132,8 +451,14 @@ async function loadTechnicianProfile() {
   if (error) throw error;
 
   technicianProfile = data;
-  $("technician-welcome").textContent = `Welcome, ${technicianProfile.full_name}`;
+
+  $("technician-welcome").textContent =
+    `Welcome, ${technicianProfile.full_name}`;
 }
+
+// ===============================
+// LOAD ASSIGNMENTS
+// ===============================
 
 async function loadAssignments() {
   const container = $("technician-assignment-list");
@@ -141,28 +466,43 @@ async function loadAssignments() {
   container.innerHTML = "<p>Loading assignments...</p>";
   message("technician-status", "");
 
+  await loadTechnicianInventory();
+
   try {
     const { data: assignmentData, error } = await db
       .from("technician_assignments")
-      .select("id, complaint_id, status, assigned_at, admin_instructions")
+      .select(
+        "id, complaint_id, status, assigned_at, admin_instructions"
+      )
       .eq("technician_id", currentUser.id)
-      .in("status", [
-        "assigned",
-        "in_progress",
-        "submitted",
-        "pending_verification"
-      ])
       .order("assigned_at", { ascending: false });
 
     if (error) throw error;
 
-    if (!assignmentData?.length) {
-      container.innerHTML = "<p>No active assignments found.</p>";
+    const allAssignments = assignmentData || [];
+
+    renderCallStats(allAssignments);
+
+    const visibleAssignments = applyCallFilter(allAssignments);
+
+    const filterLabels = {
+      all: "Showing all service calls.",
+      open: "Showing open calls.",
+      pending: "Showing pending calls.",
+      closed: "Showing closed calls."
+    };
+
+    $("technician-call-filter-note").textContent =
+      filterLabels[selectedCallFilter];
+
+    if (!visibleAssignments.length) {
+      container.innerHTML =
+        "<p>No service calls found in this category.</p>";
       return;
     }
 
     const complaintIds = [...new Set(
-      assignmentData.map(item => item.complaint_id)
+      visibleAssignments.map(item => item.complaint_id)
     )];
 
     const { data: complaintData, error: complaintError } = await db
@@ -176,16 +516,19 @@ async function loadAssignments() {
       (complaintData || []).map(item => [item.id, item])
     );
 
-    container.innerHTML = assignmentData.map(assignment => {
+    container.innerHTML = visibleAssignments.map(assignment => {
       const complaint = complaintMap.get(assignment.complaint_id);
+
       if (!complaint) return "";
 
       const status = assignment.status.replaceAll("_", " ");
       const customer = complaint.customer_name || "Customer";
       const phone = complaint.phone || "";
       const address = complaint.address || "";
-      const appliance = complaint.appliance || complaint.issue_type || "";
-      const description = complaint.description || complaint.problem || "";
+      const appliance =
+        complaint.appliance || complaint.issue_type || "";
+      const description =
+        complaint.description || complaint.problem || "";
 
       let action = "";
 
@@ -194,28 +537,39 @@ async function loadAssignments() {
           <button type="button" class="btn btn-primary"
             data-start-assignment="${safe(assignment.id)}">
             Start Work
-          </button>`;
+          </button>
+        `;
       } else if (assignment.status === "in_progress") {
         action = "<p><strong>Work in progress</strong></p>";
       } else if (assignment.status === "submitted") {
-        action = "<p>Report submitted. Waiting for Admin review.</p>";
+        action =
+          "<p>Report submitted. Waiting for Admin review.</p>";
       } else if (assignment.status === "pending_verification") {
-        action = "<p>Waiting for Admin verification.</p>";
+        action =
+          "<p>Waiting for Admin verification.</p>";
       }
 
-      const canUpload = ["assigned", "in_progress"].includes(assignment.status);
+      const canUpload = [
+        "assigned",
+        "in_progress"
+      ].includes(assignment.status);
 
-      const categoryOptions = DOCUMENT_CATEGORIES.map(([value, label]) =>
-        `<option value="${safe(value)}">${safe(label)}</option>`
+      const categoryOptions = DOCUMENT_CATEGORIES.map(
+        ([value, label]) =>
+          `<option value="${safe(value)}">${safe(label)}</option>`
       ).join("");
 
-      const reportForm = assignment.status === "in_progress" ? `
+      const reportForm =
+        assignment.status === "in_progress" ? `
         <section style="margin-top:20px;padding:16px;border:1px solid #cbd5e1;border-radius:10px;">
           <h3>Service Work Report</h3>
-          <p>Repair complete karne ke baad report bhariye aur Admin verification ke liye submit kijiye.</p>
+          <p>
+            Repair complete karne ke baad report bhariye
+            aur Admin verification ke liye submit kijiye.
+          </p>
 
           <form data-work-report="${safe(assignment.id)}"
-      data-complaint-id="${safe(assignment.complaint_id)}">
+            data-complaint-id="${safe(assignment.complaint_id)}">
 
             <label><strong>Work Performed / Repair Details *</strong></label>
             <textarea name="work_performed" required rows="4"
@@ -240,11 +594,13 @@ async function loadAssignments() {
               style="display:block;width:100%;padding:10px;margin:8px 0 14px;"></textarea>
 
             <label><strong>Labour Charge (₹)</strong></label>
-            <input name="labour_charge" type="number" min="0" step="0.01" value="0"
+            <input name="labour_charge" type="number" min="0"
+              step="0.01" value="0"
               style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
 
             <label><strong>Parts Charge (₹)</strong></label>
-            <input name="parts_charge" type="number" min="0" step="0.01" value="0"
+            <input name="parts_charge" type="number" min="0"
+              step="0.01" value="0"
               style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
 
             <label><strong>Payment Status *</strong></label>
@@ -258,7 +614,8 @@ async function loadAssignments() {
             </select>
 
             <label><strong>Amount Received (₹)</strong></label>
-            <input name="payment_amount" type="number" min="0" step="0.01" value="0"
+            <input name="payment_amount" type="number" min="0"
+              step="0.01" value="0"
               style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
 
             <label><strong>Customer Remarks</strong></label>
@@ -276,15 +633,20 @@ async function loadAssignments() {
       ` : "";
 
       return `
-        <article class="tech-assignment" style="margin-bottom:22px;padding:16px;border:1px solid #ddd;border-radius:12px;">
+        <article class="tech-assignment"
+          style="margin-bottom:22px;padding:16px;border:1px solid #ddd;border-radius:12px;">
+
           <h3>${safe(appliance || "Service Complaint")}</h3>
 
-          <p><strong>Complaint ID:</strong> ${safe(assignment.complaint_id)}</p>
+          <p><strong>Complaint ID:</strong>
+            ${safe(assignment.complaint_id)}</p>
+
           <p><strong>Customer:</strong> ${safe(customer)}</p>
           <p><strong>Phone:</strong> ${safe(phone)}</p>
           <p><strong>Address:</strong> ${safe(address)}</p>
           <p><strong>Problem:</strong> ${safe(description)}</p>
           <p><strong>Status:</strong> ${safe(status)}</p>
+
           <p><strong>Admin Instructions:</strong>
             ${safe(assignment.admin_instructions || "None")}
           </p>
@@ -294,7 +656,10 @@ async function loadAssignments() {
 
           <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
             <h3>Photos & Documents</h3>
-            <p>Serial number, bill, warranty card, work photos aur PDF documents upload karein.</p>
+            <p>
+              Serial number, bill, warranty card,
+              work photos aur PDF documents upload karein.
+            </p>
 
             ${canUpload ? `
               <label><strong>Document Category</strong></label>
@@ -304,13 +669,10 @@ async function loadAssignments() {
               </select>
 
               <label><strong>Select Multiple Photos / PDF Files</strong></label>
-              <input
-                type="file"
-                multiple
+              <input type="file" multiple
                 accept="image/jpeg,image/png,image/webp,application/pdf"
                 data-document-files="${safe(assignment.id)}"
-                style="display:block;width:100%;margin:10px 0;"
-              />
+                style="display:block;width:100%;margin:10px 0;">
 
               <button type="button" class="btn btn-primary"
                 data-upload-assignment="${safe(assignment.id)}"
@@ -320,7 +682,10 @@ async function loadAssignments() {
 
               <p data-upload-message="${safe(assignment.id)}"></p>
             ` : `
-              <p>Upload disabled. Report submitted or waiting for Admin verification.</p>
+              <p>
+                Upload disabled. Report submitted or
+                waiting for Admin verification.
+              </p>
             `}
 
             <div data-document-list="${safe(assignment.id)}">
@@ -332,7 +697,7 @@ async function loadAssignments() {
     }).join("");
 
     await Promise.all(
-      assignmentData.map(async assignment => {
+      visibleAssignments.map(async assignment => {
         if (complaintMap.has(assignment.complaint_id)) {
           await loadAssignmentDocuments(assignment.id);
         }
@@ -341,10 +706,15 @@ async function loadAssignments() {
 
   } catch (error) {
     console.error("Assignment loading error:", error);
-    container.innerHTML = "<p>Assignments load nahi ho paaye.</p>";
+    container.innerHTML =
+      "<p>Assignments load nahi ho paaye.</p>";
     message("technician-status", error.message, true);
   }
 }
+
+// ===============================
+// SERVICE WORK REPORT
+// ===============================
 
 async function submitWorkReport(form, assignmentId) {
   const statusEl = document.querySelector(
@@ -380,7 +750,8 @@ async function submitWorkReport(form, assignmentId) {
     partsCharge < 0 ||
     paymentAmount < 0
   ) {
-    statusEl.textContent = "Charges aur payment amount sahi bhariye.";
+    statusEl.textContent =
+      "Charges aur payment amount sahi bhariye.";
     statusEl.style.color = "#dc2626";
     return;
   }
@@ -410,7 +781,8 @@ async function submitWorkReport(form, assignmentId) {
         payment_status: paymentStatus,
         payment_amount: paymentAmount,
         customer_remarks: customerRemarks,
-        submitted_by_employee: technicianProfile?.employee_id || null,
+        submitted_by_employee:
+          technicianProfile?.employee_id || null,
         report_created_at: new Date().toISOString()
       };
 
@@ -427,17 +799,22 @@ async function submitWorkReport(form, assignmentId) {
       if (insertError) throw insertError;
     }
 
-    const { data: submitResult, error: submitError } = await db.rpc(
-      "sra_technician_submit_assignment",
-      { p_assignment_id: assignmentId }
-    );
+    const { data: submitResult, error: submitError } =
+      await db.rpc(
+        "sra_technician_submit_assignment",
+        { p_assignment_id: assignmentId }
+      );
 
     if (submitError) throw submitError;
+
     if (submitResult !== true) {
-      throw new Error("Report Admin verification ke liye submit nahi ho paayi.");
+      throw new Error(
+        "Report Admin verification ke liye submit nahi ho paayi."
+      );
     }
 
-    statusEl.textContent = "Report successfully Admin verification ke liye submit ho gayi.";
+    statusEl.textContent =
+      "Report successfully Admin verification ke liye submit ho gayi.";
     statusEl.style.color = "#15803d";
 
     await loadAssignments();
@@ -453,6 +830,10 @@ async function submitWorkReport(form, assignmentId) {
   }
 }
 
+// ===============================
+// DOCUMENTS
+// ===============================
+
 async function loadAssignmentDocuments(assignmentId) {
   const container = document.querySelector(
     `[data-document-list="${assignmentId}"]`
@@ -463,57 +844,73 @@ async function loadAssignmentDocuments(assignmentId) {
   try {
     const { data, error } = await db
       .from("service_documents")
-      .select("id, category, file_name, storage_path, mime_type, file_size, created_at")
+      .select(
+        "id, category, file_name, storage_path, mime_type, file_size, created_at"
+      )
       .eq("assignment_id", assignmentId)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
 
     if (!data?.length) {
-      container.innerHTML = "<p>No photos or documents uploaded yet.</p>";
+      container.innerHTML =
+        "<p>No photos or documents uploaded yet.</p>";
       return;
     }
 
-    const documentRows = await Promise.all(data.map(async file => {
-      const { data: signed, error: signedError } = await db.storage
-        .from(BUCKET)
-        .createSignedUrl(file.storage_path, 3600);
+    const documentRows = await Promise.all(
+      data.map(async file => {
+        const { data: signed, error: signedError } =
+          await db.storage
+            .from(BUCKET)
+            .createSignedUrl(file.storage_path, 3600);
 
-      if (signedError) {
-        console.error("Document link error:", signedError);
+        if (signedError) {
+          console.error("Document link error:", signedError);
+
+          return `
+            <div style="padding:10px;border-bottom:1px solid #ddd;">
+              <strong>${safe(categoryName(file.category))}</strong>
+              <p>${safe(file.file_name)}</p>
+              <small>Preview link unavailable.</small>
+            </div>
+          `;
+        }
+
+        const url = signed.signedUrl;
+        const isImage = file.mime_type?.startsWith("image/");
+
         return `
-          <div style="padding:10px;border-bottom:1px solid #ddd;">
+          <div style="padding:12px 0;border-bottom:1px solid #ddd;">
             <strong>${safe(categoryName(file.category))}</strong>
             <p>${safe(file.file_name)}</p>
-            <small>Preview link unavailable.</small>
-          </div>`;
-      }
 
-      const url = signed.signedUrl;
-      const isImage = file.mime_type?.startsWith("image/");
+            ${isImage ? `
+              <a href="${safe(url)}" target="_blank" rel="noopener">
+                <img src="${safe(url)}"
+                  alt="${safe(file.file_name)}"
+                  style="max-width:150px;max-height:130px;object-fit:contain;border-radius:6px;">
+              </a>
+            ` : `
+              <p>
+                <a href="${safe(url)}" target="_blank" rel="noopener">
+                  View PDF Document
+                </a>
+              </p>
+            `}
 
-      return `
-        <div style="padding:12px 0;border-bottom:1px solid #ddd;">
-          <strong>${safe(categoryName(file.category))}</strong>
-          <p>${safe(file.file_name)}</p>
-          ${isImage ? `
-            <a href="${safe(url)}" target="_blank" rel="noopener">
-              <img src="${safe(url)}" alt="${safe(file.file_name)}"
-                style="max-width:150px;max-height:130px;object-fit:contain;border-radius:6px;">
-            </a>
-          ` : `
-            <p><a href="${safe(url)}" target="_blank" rel="noopener">
-              View PDF Document
-            </a></p>
-          `}
-          <p>
-            <a href="${safe(url)}" target="_blank" rel="noopener" download="${safe(file.file_name)}">
-              View / Download
-            </a>
-          </p>
-          <small>${new Date(file.created_at).toLocaleString()}</small>
-        </div>`;
-    }));
+            <p>
+              <a href="${safe(url)}" target="_blank"
+                rel="noopener" download="${safe(file.file_name)}">
+                View / Download
+              </a>
+            </p>
+
+            <small>${new Date(file.created_at).toLocaleString()}</small>
+          </div>
+        `;
+      })
+    );
 
     container.innerHTML = `
       <h4>Uploaded Files (${data.length})</h4>
@@ -522,11 +919,17 @@ async function loadAssignmentDocuments(assignmentId) {
 
   } catch (error) {
     console.error("Document loading error:", error);
-    container.innerHTML = `<p style="color:#dc2626;">Documents load nahi hue: ${safe(error.message)}</p>`;
+
+    container.innerHTML =
+      `<p style="color:#dc2626;">Documents load nahi hue: ${safe(error.message)}</p>`;
   }
 }
 
-async function uploadAssignmentFiles(assignmentId, complaintId, button) {
+async function uploadAssignmentFiles(
+  assignmentId,
+  complaintId,
+  button
+) {
   const fileInput = document.querySelector(
     `[data-document-files="${assignmentId}"]`
   );
@@ -543,7 +946,8 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
   const category = categoryInput?.value;
 
   if (!files.length) {
-    statusEl.textContent = "Pehle photos ya PDF select kijiye.";
+    statusEl.textContent =
+      "Pehle photos ya PDF select kijiye.";
     statusEl.style.color = "#dc2626";
     return;
   }
@@ -557,13 +961,15 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
     ].includes(file.type);
 
     if (!validType) {
-      statusEl.textContent = `${file.name}: Sirf JPG, PNG, WEBP aur PDF allowed hain.`;
+      statusEl.textContent =
+        `${file.name}: Sirf JPG, PNG, WEBP aur PDF allowed hain.`;
       statusEl.style.color = "#dc2626";
       return;
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      statusEl.textContent = `${file.name}: File 10 MB se chhoti honi chahiye.`;
+      statusEl.textContent =
+        `${file.name}: File 10 MB se chhoti honi chahiye.`;
       statusEl.style.color = "#dc2626";
       return;
     }
@@ -581,9 +987,11 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
         ? file.name.split(".").pop().toLowerCase()
         : "file";
 
-      const uniqueName = `${crypto.randomUUID()}.${extension}`;
+      const uniqueName =
+        `${crypto.randomUUID()}.${extension}`;
 
-      const storagePath = `${complaintId}/${assignmentId}/${uniqueName}`;
+      const storagePath =
+        `${complaintId}/${assignmentId}/${uniqueName}`;
 
       const { error: uploadError } = await db.storage
         .from(BUCKET)
@@ -617,7 +1025,8 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
 
     fileInput.value = "";
 
-    statusEl.textContent = `${uploadedCount} file(s) successfully upload ho gayi.`;
+    statusEl.textContent =
+      `${uploadedCount} file(s) successfully upload ho gayi.`;
     statusEl.style.color = "#15803d";
 
     await loadAssignmentDocuments(assignmentId);
@@ -636,8 +1045,14 @@ async function uploadAssignmentFiles(assignmentId, complaintId, button) {
   }
 }
 
+// ===============================
+// START ASSIGNMENT
+// ===============================
+
 async function startAssignment(assignmentId) {
-  if (!confirm("Kya aap is complaint par work start karna chahte hain?")) {
+  if (!confirm(
+    "Kya aap is complaint par work start karna chahte hain?"
+  )) {
     return;
   }
 
@@ -651,7 +1066,11 @@ async function startAssignment(assignmentId) {
 
     if (error) throw error;
 
-    message("technician-status", "Work successfully started.");
+    message(
+      "technician-status",
+      "Work successfully started."
+    );
+
     await loadAssignments();
 
   } catch (error) {
@@ -659,6 +1078,10 @@ async function startAssignment(assignmentId) {
     message("technician-status", error.message, true);
   }
 }
+
+// ===============================
+// LOGOUT
+// ===============================
 
 async function technicianLogout() {
   await db.auth.signOut();
@@ -668,8 +1091,16 @@ async function technicianLogout() {
 
   showLogin();
   $("technician-login-form").reset();
-  message("technician-login-status", "You have signed out.");
+
+  message(
+    "technician-login-status",
+    "You have signed out."
+  );
 }
+
+// ===============================
+// EVENTS
+// ===============================
 
 function setupEvents() {
   $("technician-login-form")
@@ -681,25 +1112,64 @@ function setupEvents() {
   $("technician-logout")
     .addEventListener("click", technicianLogout);
 
+  document.querySelectorAll("[data-call-filter]")
+    .forEach(button => {
+      button.addEventListener("click", () => {
+        selectedCallFilter = button.dataset.callFilter;
+
+        setActiveFilter(
+          "[data-call-filter]",
+          "data-call-filter",
+          selectedCallFilter
+        );
+
+        loadAssignments();
+      });
+    });
+
+  document.querySelectorAll("[data-inventory-filter]")
+    .forEach(button => {
+      button.addEventListener("click", () => {
+        selectedInventoryFilter =
+          button.dataset.inventoryFilter;
+
+        setActiveFilter(
+          "[data-inventory-filter]",
+          "data-inventory-filter",
+          selectedInventoryFilter
+        );
+
+        loadTechnicianInventory();
+      });
+    });
+
   $("technician-assignment-list")
     .addEventListener("submit", event => {
       const form = event.target.closest("[data-work-report]");
       if (!form) return;
 
       event.preventDefault();
-      submitWorkReport(form, form.dataset.workReport);
+
+      submitWorkReport(
+        form,
+        form.dataset.workReport
+      );
     });
 
   $("technician-assignment-list")
     .addEventListener("click", event => {
-      const startButton = event.target.closest("[data-start-assignment]");
+      const startButton =
+        event.target.closest("[data-start-assignment]");
 
       if (startButton) {
-        startAssignment(startButton.dataset.startAssignment);
+        startAssignment(
+          startButton.dataset.startAssignment
+        );
         return;
       }
 
-      const uploadButton = event.target.closest("[data-upload-assignment]");
+      const uploadButton =
+        event.target.closest("[data-upload-assignment]");
 
       if (uploadButton) {
         uploadAssignmentFiles(
@@ -711,10 +1181,16 @@ function setupEvents() {
     });
 }
 
+// ===============================
+// INITIALIZE
+// ===============================
+
 async function initialize() {
   setupEvents();
 
-  const { data: { session } } = await db.auth.getSession();
+  const {
+    data: { session }
+  } = await db.auth.getSession();
 
   if (session?.user) {
     currentUser = session.user;
