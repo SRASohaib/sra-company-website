@@ -1533,7 +1533,7 @@ async function addInventoryPurchase(event) {
     invoice_date: formValue(form, "invoice_date"),
     quantity,
     unit_cost: unitCost,
-    total_cost: Number((quantity * unitCost).toFixed(2)),
+
     notes: formValue(form, "notes") || null,
     recorded_by: currentUserId
   };
