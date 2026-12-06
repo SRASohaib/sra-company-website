@@ -867,6 +867,52 @@ ${reportForm}
   }
 }
 
+async function submitPartStatus(form, assignmentId) {
+  const messageEl = form.querySelector("[data-part-message]");
+  const button = form.querySelector('button[type="submit"]');
+
+  const movementId = form.elements.namedItem("movement_id").value;
+  const quantity = Number(form.elements.namedItem("quantity").value);
+  const partStatus = form.elements.namedItem("part_status").value;
+  const remarks = form.elements.namedItem("remarks").value.trim();
+
+  if (!movementId || !Number.isInteger(quantity) || quantity <= 0 || !partStatus) {
+    messageEl.textContent = "Please fill all required fields correctly.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  try {
+    const { data, error } = await db.rpc(
+      "sra_technician_record_part_status",
+      {
+        p_movement_id: movementId,
+        p_quantity: quantity,
+        p_part_status: partStatus,
+        p_warranty_reference: null,
+        p_warranty_date: null,
+        p_remarks: remarks || null
+      }
+    );
+
+    if (error) throw error;
+
+    messageEl.textContent = "Part record saved successfully.";
+    messageEl.style.color = "green";
+    form.reset();
+
+    await loadAssignments();
+  } catch (error) {
+    console.error("Part record error:", error);
+    messageEl.textContent = error.message || "Unable to save part record.";
+    messageEl.style.color = "red";
+    button.disabled = false;
+    button.textContent = "Save Part Record";
+  }
+}
+
 // ===============================
 // SERVICE WORK REPORT
 // ===============================
