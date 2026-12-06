@@ -200,6 +200,7 @@ async function loadTechnicianInventory() {
           installed: 0,
           returned: 0,
           damaged: 0,
+          missing: 0,
           warranty: 0
         });
       }
@@ -219,6 +220,10 @@ async function loadTechnicianInventory() {
         group.damaged += qty;
       }
 
+      if (record.part_status === "missing") {
+        group.missing += qty;
+      }
+
       if (record.part_status === "warranty_sent") {
         group.warranty += qty;
       }
@@ -229,36 +234,50 @@ async function loadTechnicianInventory() {
       returned: 0,
       installed: 0,
       damaged: 0,
+      missing: 0,
       warranty: 0,
       withMe: 0
     };
 
+    const rows = [];
+
     grouped.forEach((group, partId) => {
-      const used = recordTotals.get(partId) || {};
+      const part = partMap.get(partId);
+      const status = recordTotals.get(partId) || {};
+      const installed = Number(status.installed || 0);
+      const returned = Math.max(
+        group.returnedMovement,
+        Number(status.returned || 0)
+      );
+      const damaged = Math.max(
+        group.defectiveMovement,
+        Number(status.damaged || 0)
+      );
+      const missing = Number(status.missing || 0);
+      const warranty = Number(status.warranty || 0);
+      const outstanding = Math.max(
+        0,
+        group.issued - returned - damaged - installed - missing - warranty
+      );
 
       totals.issued += group.issued;
+      totals.returned += returned;
+      totals.installed += installed;
+      totals.damaged += damaged;
+      totals.missing += missing;
+      totals.warranty += warranty;
+      totals.withMe += outstanding;
 
-      totals.returned += Math.max(
-        group.returnedMovement,
-        Number(used.returned || 0)
-      );
-
-      totals.installed += Number(used.installed || 0);
-
-      totals.damaged += Math.max(
-        group.defectiveMovement,
-        Number(used.damaged || 0)
-      );
-
-      totals.warranty += Number(used.warranty || 0);
-
-      totals.withMe += Math.max(
-        0,
-        group.issued -
-        group.returnedMovement -
-        group.defectiveMovement -
-        Number(used.installed || 0)
-      );
+      rows.push({
+        part,
+        issued: group.issued,
+        outstanding,
+        returned,
+        installed,
+        damaged,
+        missing,
+        warranty
+      });
     });
 
     $("tech-stock-with-me").textContent = totals.withMe;
@@ -267,37 +286,6 @@ async function loadTechnicianInventory() {
     $("tech-stock-returned").textContent = totals.returned;
     $("tech-stock-damaged").textContent = totals.damaged;
     $("tech-stock-warranty").textContent = totals.warranty;
-
-    const rows = [];
-
-    grouped.forEach((group, partId) => {
-      const part = partMap.get(partId);
-      const status = recordTotals.get(partId) || {};
-
-      const outstanding = Math.max(
-        0,
-        group.issued -
-        group.returnedMovement -
-        group.defectiveMovement -
-        Number(status.installed || 0)
-      );
-
-      rows.push({
-        part,
-        issued: group.issued,
-        outstanding,
-        returned: Math.max(
-          group.returnedMovement,
-          Number(status.returned || 0)
-        ),
-        installed: Number(status.installed || 0),
-        damaged: Math.max(
-          group.defectiveMovement,
-          Number(status.damaged || 0)
-        ),
-        warranty: Number(status.warranty || 0)
-      });
-    });
 
     const filtered = rows.filter(row => {
       if (selectedInventoryFilter === "issued") {
@@ -314,6 +302,10 @@ async function loadTechnicianInventory() {
 
       if (selectedInventoryFilter === "damaged") {
         return row.damaged > 0;
+      }
+
+      if (selectedInventoryFilter === "missing") {
+        return row.missing > 0;
       }
 
       if (selectedInventoryFilter === "warranty_sent") {
@@ -346,6 +338,7 @@ async function loadTechnicianInventory() {
             Installed: ${row.installed} |
             Returned: ${row.returned} |
             Damaged: ${row.damaged} |
+            Missing: ${row.missing} |
             Warranty Sent: ${row.warranty}
           </p>
         </div>
@@ -799,18 +792,12 @@ return `
       <p><strong>Address:</strong> ${safe(address)}</p>
       <p><strong>Problem:</strong> ${safe(description)}</p>
       <p><strong>Status:</strong> ${safe(status)}</p>
-      <p><strong>Customer:</strong> ${safe(customer)}</p>
-      <p><strong>Phone:</strong> ${safe(phone)}</p>
-      <p><strong>Address:</strong> ${safe(address)}</p>
-      <p><strong>Problem:</strong> ${safe(description)}</p>
-      <p><strong>Status:</strong> ${safe(status)}</p>
 
       <p><strong>Admin Instructions:</strong>
         ${safe(assignment.admin_instructions || "None")}
       </p>
       ${action}
       ${partStatusForm}
-${reportForm}
       ${reportForm}
 
       <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
@@ -1346,14 +1333,21 @@ function setupEvents() {
 
   $("technician-assignment-list")
     .addEventListener("submit", event => {
-      const form = event.target.closest("[data-work-report]");
-      if (!form) return;
+      const partForm = event.target.closest("[data-part-status-form]");
+      if (partForm) {
+        event.preventDefault();
+        submitPartStatus(partForm, partForm.dataset.partStatusForm);
+        return;
+      }
+
+      const reportForm = event.target.closest("[data-work-report]");
+      if (!reportForm) return;
 
       event.preventDefault();
 
       submitWorkReport(
-        form,
-        form.dataset.workReport
+        reportForm,
+        reportForm.dataset.workReport
       );
     });
 
@@ -1418,4 +1412,12 @@ async function initialize() {
   }
 }
 
-initialize();
+initialize().catch(error => {
+  console.error("Technician portal initialization failed:", error);
+  showLogin();
+  message(
+    "technician-login-status",
+    error.message || "Technician portal initialize nahi ho paaya.",
+    true
+  );
+});
