@@ -646,6 +646,63 @@ const issuedPartsByAssignment = await loadIssuedPartOptions(
           `<option value="${safe(value)}">${safe(label)}</option>`
       ).join("");
 
+      const issuedPartOptions = (
+        issuedPartsByAssignment.get(assignment.id) || []
+      ).map(part => `
+        <option value="${safe(part.movementId)}">
+          ${safe(part.partCode)} - ${safe(part.partName)}
+          (Available: ${part.remaining} ${safe(part.unit)})
+        </option>
+      `).join("");
+
+      const partStatusForm = ["assigned", "in_progress"].includes(
+        assignment.status
+      ) ? `
+        <section style="margin-top:16px;padding:16px;border:1px solid #cbd5e1;border-radius:10px;">
+          <h3>Parts Used / Damaged / Missing</h3>
+          ${
+            issuedPartOptions
+              ? `
+                <form data-part-status-form="${safe(assignment.id)}">
+                  <label><strong>Issued Part Code *</strong></label>
+                  <select name="movement_id" required
+                    style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+                    <option value="">Select issued part</option>
+                    ${issuedPartOptions}
+                  </select>
+
+                  <label><strong>Quantity *</strong></label>
+                  <input name="quantity" type="number" min="1" step="1"
+                    required placeholder="Enter quantity"
+                    style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+
+                  <label><strong>Part Status *</strong></label>
+                  <select name="part_status" required
+                    style="display:block;width:100%;padding:10px;margin:8px 0 14px;">
+                    <option value="">Select status</option>
+                    <option value="installed">Installed / Used</option>
+                    <option value="damaged">Damaged</option>
+                    <option value="missing">Missing / Lost</option>
+                    <option value="returned">Returned to Admin</option>
+                    <option value="warranty_sent">Sent for Warranty</option>
+                  </select>
+
+                  <label><strong>Reason / Remarks</strong></label>
+                  <textarea name="remarks" rows="2"
+                    placeholder="Reason or additional details"
+                    style="display:block;width:100%;padding:10px;margin:8px 0 14px;"></textarea>
+
+                  <button type="submit" class="btn btn-primary">
+                    Save Part Record
+                  </button>
+                  <p data-part-message="${safe(assignment.id)}"></p>
+                </form>
+              `
+              : "<p>Admin ne abhi is Call ID ke liye koi part issue nahi kiya hai.</p>"
+          }
+        </section>
+      ` : "";
+
       const reportForm =
         assignment.status === "in_progress" ? `
         <section style="margin-top:20px;padding:16px;border:1px solid #cbd5e1;border-radius:10px;">
@@ -751,8 +808,9 @@ return `
       <p><strong>Admin Instructions:</strong>
         ${safe(assignment.admin_instructions || "None")}
       </p>
-
       ${action}
+      ${partStatusForm}
+${reportForm}
       ${reportForm}
 
       <section style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:10px;">
