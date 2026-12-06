@@ -597,6 +597,12 @@ async function loadAssignments() {
       (complaintData || []).map(item => [item.id, item])
     );
 
+const issuedPartsByAssignment = await loadIssuedPartOptions(
+  visibleAssignments
+    .filter(item => ["assigned", "in_progress"].includes(item.status))
+    .map(item => item.id)
+);
+
     container.innerHTML = visibleAssignments.map(assignment => {
       const complaint = complaintMap.get(assignment.complaint_id);
 
