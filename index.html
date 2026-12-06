@@ -376,6 +376,148 @@ main {
 .modal-price-table th,.modal-price-table td{padding:9px 6px}
 .modal-actions a{width:100%}
 }
+
+/* PREMIUM AMC MEMBERSHIP DESIGN */
+.amc-section {
+  position: relative;
+  background:
+    radial-gradient(ellipse at top right, #315b91 0%, transparent 42%),
+    linear-gradient(135deg, #0c1b30, #173d70 60%, #102b4c);
+  border: 1px solid #ffffff20;
+  border-radius: 28px;
+  padding: 58px 34px;
+  box-shadow: 0 22px 55px #10243b25;
+}
+
+.amc-heading h2 {
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.amc-benefit {
+  background: #ffffff12;
+  border: 1px solid #ffffff30;
+  border-radius: 17px;
+  transition: background .25s ease, transform .25s ease;
+}
+
+.amc-benefit:hover {
+  background: #ffffff20;
+  transform: translateY(-3px);
+}
+
+.amc-plan {
+  border: 1px solid #e5eaf2;
+  border-radius: 21px;
+  padding: 30px 24px;
+  box-shadow: 0 12px 32px #071b3518;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.amc-plan:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 38px #071b3528;
+}
+
+.amc-plan.featured {
+  border: 2px solid #8eb8ff;
+  background: linear-gradient(180deg, #ffffff, #f3f7ff);
+  box-shadow: 0 18px 40px #071b3530;
+}
+
+.amc-plan-tag {
+  display: inline-block;
+  color: #155eef;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.amc-plan h3 {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -.5px;
+}
+
+.amc-plan > p {
+  color: #667085;
+  line-height: 1.8;
+  min-height: 75px;
+}
+
+.amc-price-label {
+  display: inline-block;
+  background: #edf4ff;
+  border: 1px solid #d8e7ff;
+  border-radius: 10px;
+  padding: 10px 13px;
+  color: #155eef;
+  font-size: 17px;
+  margin: 12px 0;
+}
+
+.amc-plan ul {
+  list-style: none;
+  padding: 0;
+  margin: 15px 0 25px;
+}
+
+.amc-plan li {
+  position: relative;
+  padding: 9px 0 9px 27px;
+  border-bottom: 1px solid #edf0f5;
+  color: #344054;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.amc-plan li::before {
+  content: "✓";
+  position: absolute;
+  left: 2px;
+  color: #16845b;
+  font-weight: 900;
+}
+
+.amc-plan .btn {
+  margin-top: auto;
+  border-radius: 11px;
+  padding: 14px 16px;
+  font-weight: 800;
+}
+
+.amc-feature-label {
+  box-shadow: 0 5px 14px #155eef40;
+}
+
+.amc-note {
+  max-width: 850px;
+  margin: 28px auto 0;
+  padding: 15px 18px;
+  background: #ffffff10;
+  border: 1px solid #ffffff25;
+  border-radius: 13px;
+}
+
+@media(max-width:520px) {
+  .amc-section {
+    padding: 35px 15px;
+    border-radius: 20px;
+  }
+
+  .amc-plan {
+    padding: 25px 20px;
+  }
+
+  .amc-plan:hover {
+    transform: none;
+  }
+
+  .amc-plan > p {
+    min-height: 0;
+  }
+}
+
 </style>
 </head>
 
