@@ -460,6 +460,87 @@ async function loadTechnicianProfile() {
 // LOAD ASSIGNMENTS
 // ===============================
 
+// ===============================
+// LOAD PARTS ISSUED TO TECHNICIAN
+// ===============================
+
+async function loadIssuedPartOptions(assignmentIds) {
+  const resultMap = new Map();
+
+  if (!currentUser || !assignmentIds.length) {
+    return resultMap;
+  }
+
+  const { data: movements, error: movementError } = await db
+    .from("inventory_movements")
+    .select("id, part_id, assignment_id, quantity")
+    .eq("technician_id", currentUser.id)
+    .eq("movement_type", "issue")
+    .in("assignment_id", assignmentIds);
+
+  if (movementError) throw movementError;
+
+  const issuedParts = movements || [];
+
+  if (!issuedParts.length) return resultMap;
+
+  const movementIds = issuedParts.map(item => item.id);
+  const partIds = [...new Set(issuedParts.map(item => item.part_id))];
+
+  const [recordResult, partResult] = await Promise.all([
+    db.from("technician_part_records")
+      .select("movement_id, quantity")
+      .in("movement_id", movementIds),
+
+    db.from("inventory_parts")
+      .select("id, part_code, part_name, brand, unit")
+      .in("id", partIds)
+  ]);
+
+  if (recordResult.error) throw recordResult.error;
+  if (partResult.error) throw partResult.error;
+
+  const recordedTotals = new Map();
+
+  (recordResult.data || []).forEach(record => {
+    recordedTotals.set(
+      record.movement_id,
+      (recordedTotals.get(record.movement_id) || 0) +
+      Number(record.quantity || 0)
+    );
+  });
+
+  const partMap = new Map(
+    (partResult.data || []).map(part => [part.id, part])
+  );
+
+  issuedParts.forEach(move => {
+    const part = partMap.get(move.part_id);
+    const remaining = Math.max(
+      0,
+      Number(move.quantity || 0) -
+      (recordedTotals.get(move.id) || 0)
+    );
+
+    if (!resultMap.has(move.assignment_id)) {
+      resultMap.set(move.assignment_id, []);
+    }
+
+    if (remaining > 0 && part) {
+      resultMap.get(move.assignment_id).push({
+        movementId: move.id,
+        remaining,
+        partCode: part.part_code || "—",
+        partName: part.part_name || "Inventory Part",
+        brand: part.brand || "",
+        unit: part.unit || "pcs"
+      });
+    }
+  });
+
+  return resultMap;
+}
+
 async function loadAssignments() {
   const container = $("technician-assignment-list");
 
