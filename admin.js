@@ -1087,8 +1087,12 @@ function getTechnicianName(id) {
 }
 
 function getAssignmentLabel(item) {
-  const complaint = item.complaint_id || item.id;
-  return `${String(complaint).slice(0, 12)} — ${item.status || "Assignment"}`;
+  const complaintId = getAssignmentComplaintId(item) || item.id;
+  const complaint = records.find(record =>
+    String(record.id) === String(complaintId)
+  );
+  const displayId = complaint?.call_number || String(complaintId).slice(0, 12);
+  return `${displayId} — ${item.status || "Assignment"}`;
 }
 
 function populateAssignmentSelect(selectId, technicianId) {
